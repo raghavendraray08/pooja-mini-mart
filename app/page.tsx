@@ -32,6 +32,7 @@ export default function Home() {
   const [products, setProducts] = useState<Product[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [isStoreOpen, setIsStoreOpen] = useState<boolean>(true);
 
   // Checkout modal states
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -47,7 +48,7 @@ export default function Home() {
 
     async function fetchProducts() {
       try {
-        const { data, error } = await supabase
+        const { data } = await supabase
           .from('products')
           .select('*')
           .eq('is_available', true);
@@ -60,10 +61,38 @@ export default function Home() {
       }
     }
 
+    async function fetchStoreStatus() {
+      const { data } = await supabase
+        .from('store_settings')
+        .select('is_open')
+        .eq('id', 1)
+        .single();
+
+      if (data) {
+        setIsStoreOpen(data.is_open);
+      }
+    }
+
     fetchProducts();
+    fetchStoreStatus();
+
+    // Realtime listener for store Open/Close status
+    const storeChannel = supabase
+      .channel('store-status-channel')
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'store_settings', filter: 'id=eq.1' },
+        (payload) => {
+          setIsStoreOpen(payload.new.is_open);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(storeChannel);
+    };
   }, []);
 
-  // Filter by both search term and selected category
   const filteredProducts = products.filter((product) => {
     const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesCategory =
@@ -80,6 +109,10 @@ export default function Home() {
 
   const handleFinalOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isStoreOpen) {
+      alert('Sorry! Pooja Mini Mart is currently closed.');
+      return;
+    }
     if (!customerName || !customerPhone || !deliveryAddress) {
       alert('Please fill name, phone number, and address');
       return;
@@ -127,8 +160,8 @@ export default function Home() {
       message += `\n*Track Live Order:* ${trackingLink}`;
       message += `\n*Payment Mode:* Cash on Delivery / UPI`;
 
-      const storeNumber = '919635888288'; // Replace with your WhatsApp number
-      const whatsappUrl = `https://wa.me/${9635888288}?text=${encodeURIComponent(message)}`;
+      const storeNumber = '919635888288';
+      const whatsappUrl = `https://wa.me/${storeNumber}?text=${encodeURIComponent(message)}`;
 
       clearCart();
       setIsCheckoutOpen(false);
@@ -157,10 +190,30 @@ export default function Home() {
               <MapPin className="w-3.5 h-3.5 text-slate-400" /> Instant Delivery • 15 Mins
             </p>
           </div>
-          <div className="bg-emerald-50 text-emerald-700 text-xs px-2.5 py-1 rounded-full font-semibold border border-emerald-200">
-            Open Now
-          </div>
+
+          {/* Live Store Open/Closed Badge */}
+          <span
+            className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 ${
+              isStoreOpen
+                ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
+                : 'bg-red-100 text-red-700 border border-red-200'
+            }`}
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${
+                isStoreOpen ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'
+              }`}
+            />
+            {isStoreOpen ? 'Open Now' : 'Closed'}
+          </span>
         </div>
+
+        {/* Closed Banner Notice */}
+        {!isStoreOpen && (
+          <div className="max-w-md mx-auto mt-2.5 bg-red-50 border border-red-200 text-red-700 text-xs font-semibold px-3 py-2 rounded-xl text-center">
+            Store is currently closed. Online orders will resume soon!
+          </div>
+        )}
 
         {/* Search Bar */}
         <div className="max-w-md mx-auto mt-2.5">
@@ -251,7 +304,11 @@ export default function Home() {
                         <div className="text-[10px] text-slate-400 line-through">₹{product.mrp}</div>
                       </div>
 
-                      {qty === 0 ? (
+                      {!isStoreOpen ? (
+                        <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-lg">
+                          Closed
+                        </span>
+                      ) : qty === 0 ? (
                         <button
                           onClick={() => addItem(product)}
                           className="bg-emerald-50 text-emerald-700 border border-emerald-600 px-3 py-1 rounded-lg text-xs font-bold hover:bg-emerald-600 hover:text-white transition"
@@ -279,7 +336,7 @@ export default function Home() {
       </main>
 
       {/* Floating Bottom Cart Bar */}
-      {mounted && getTotalItems() > 0 && (
+      {mounted && isStoreOpen && getTotalItems() > 0 && (
         <div className="fixed bottom-4 left-0 right-0 px-4 z-40">
           <div className="max-w-md mx-auto bg-emerald-600 text-white rounded-2xl p-3.5 shadow-xl flex items-center justify-between">
             <div className="flex items-center gap-3">
