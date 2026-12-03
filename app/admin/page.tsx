@@ -1,5 +1,4 @@
 'use client';
-import Image from 'next/image';
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { 
@@ -12,7 +11,8 @@ import {
   Phone, 
   MapPin, 
   Clock,
-  RefreshCw
+  RefreshCw,
+  Power
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -49,6 +49,10 @@ interface Order {
 export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<'orders' | 'products'>('orders');
   
+  // Store Open/Close state
+  const [isStoreOpen, setIsStoreOpen] = useState<boolean>(true);
+  const [updatingStore, setUpdatingStore] = useState<boolean>(false);
+
   // Product states
   const [products, setProducts] = useState<Product[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(false);
@@ -65,6 +69,34 @@ export default function AdminPage() {
   // Orders states
   const [orders, setOrders] = useState<Order[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
+
+  const fetchStoreStatus = async () => {
+    const { data } = await supabase
+      .from('store_settings')
+      .select('is_open')
+      .eq('id', 1)
+      .single();
+
+    if (data) {
+      setIsStoreOpen(data.is_open);
+    }
+  };
+
+  const toggleStoreStatus = async () => {
+    setUpdatingStore(true);
+    const nextStatus = !isStoreOpen;
+    const { error } = await supabase
+      .from('store_settings')
+      .update({ is_open: nextStatus })
+      .eq('id', 1);
+
+    if (!error) {
+      setIsStoreOpen(nextStatus);
+    } else {
+      alert('Failed to update store status: ' + error.message);
+    }
+    setUpdatingStore(false);
+  };
 
   const fetchProducts = async () => {
     setLoadingProducts(true);
@@ -91,8 +123,25 @@ export default function AdminPage() {
   };
 
   useEffect(() => {
+    fetchStoreStatus();
     fetchProducts();
     fetchOrders();
+
+    // Live order updates in Admin dashboard
+    const ordersChannel = supabase
+      .channel('admin-orders-realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'orders' },
+        () => {
+          fetchOrders();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(ordersChannel);
+    };
   }, []);
 
   const handleAddProduct = async (e: React.FormEvent) => {
@@ -142,7 +191,7 @@ export default function AdminPage() {
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-20">
       {/* Admin Header */}
       <header className="bg-slate-900 text-white px-4 py-4 sticky top-0 z-30 shadow-md">
-        <div className="max-w-3xl mx-auto flex items-center justify-between">
+        <div className="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Link href="/" className="p-1 hover:bg-slate-800 rounded-lg text-slate-300 hover:text-white">
               <ArrowLeft className="w-5 h-5" />
@@ -152,12 +201,29 @@ export default function AdminPage() {
               <p className="text-[11px] text-slate-400">Store Control Dashboard</p>
             </div>
           </div>
-          <Link
-            href="/"
-            className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3 py-1.5 rounded-lg"
-          >
-            View Store →
-          </Link>
+
+          <div className="flex items-center gap-2">
+            {/* Store Open/Close Master Switch */}
+            <button
+              onClick={toggleStoreStatus}
+              disabled={updatingStore}
+              className={`text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition shadow-sm ${
+                isStoreOpen
+                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30'
+                  : 'bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30'
+              }`}
+            >
+              <Power className="w-3.5 h-3.5" />
+              {updatingStore ? 'Updating...' : isStoreOpen ? 'Store: OPEN' : 'Store: CLOSED'}
+            </button>
+
+            <Link
+              href="/"
+              className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3 py-1.5 rounded-lg"
+            >
+              View Store →
+            </Link>
+          </div>
         </div>
 
         {/* Navigation Tabs */}
@@ -428,35 +494,4 @@ export default function AdminPage() {
                           loading="lazy"
                         />
                         <div>
-                          <h4 className="text-xs font-bold text-slate-800">{item.name}</h4>
-                          <p className="text-[11px] text-slate-500">
-                            <span className="text-emerald-600 font-medium mr-1.5">[{item.category || 'Groceries'}]</span>
-                            {item.unit} • ₹{item.price}{' '}
-                            <span className="line-through text-slate-400">₹{item.mrp}</span>
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => toggleAvailability(item.id, item.is_available)}
-                          className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${
-                            item.is_available
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                              : 'bg-rose-50 text-rose-700 border-rose-300'
-                          }`}
-                        >
-                          {item.is_available ? 'In Stock' : 'Out of Stock'}
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-      </main>
-    </div>
-  );
-}
+                          <h4 classN 
