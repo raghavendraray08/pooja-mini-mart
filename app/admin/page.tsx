@@ -348,6 +348,15 @@ export default function AdminPage() {
                         {new Date(order.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} •{' '}
                         {new Date(order.created_at).toLocaleDateString()}
                       </span>
+                      <div className="flex items-center gap-3">
+                        <Link
+                          href={`https://wa.me/${order.customer_phone}?text=Hello ${order.customer_name}, regarding your order from Pooja Mini Mart.`}
+                          target="_blank"
+                          className="text-xs font-bold text-emerald-600 hover:text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-lg"
+                        >
+                          WhatsApp
+                        </Link>
+                      </div>
                       <div className="text-sm font-bold text-emerald-700">
                         Total Amount: ₹{order.total_amount}
                       </div>
