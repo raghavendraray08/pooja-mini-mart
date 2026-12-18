@@ -123,9 +123,11 @@ export default function AdminPage() {
   };
 
   useEffect(() => {
-    fetchStoreStatus();
-    fetchProducts();
-    fetchOrders();
+    const initialFetchTimer = window.setTimeout(() => {
+      void fetchStoreStatus();
+      void fetchProducts();
+      void fetchOrders();
+    }, 0);
 
     // Live order updates in Admin dashboard
     const ordersChannel = supabase
@@ -140,6 +142,7 @@ export default function AdminPage() {
       .subscribe();
 
     return () => {
+      window.clearTimeout(initialFetchTimer);
       supabase.removeChannel(ordersChannel);
     };
   }, []);
@@ -487,6 +490,7 @@ export default function AdminPage() {
                   {products.map((item) => (
                     <div key={item.id} className="py-3 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={item.image_url}
                           alt={item.name}
@@ -494,4 +498,35 @@ export default function AdminPage() {
                           loading="lazy"
                         />
                         <div>
-                          <h4 classN 
+                          <h4 className="text-xs font-bold text-slate-800">{item.name}</h4>
+                          <p className="text-[11px] text-slate-500">
+                            <span className="text-emerald-600 font-medium mr-1.5">[{item.category || 'Groceries'}]</span>
+                            {item.unit} • ₹{item.price}{' '}
+                            <span className="line-through text-slate-400">₹{item.mrp}</span>
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => toggleAvailability(item.id, item.is_available)}
+                          className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${
+                            item.is_available
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                              : 'bg-rose-50 text-rose-700 border-rose-300'
+                          }`}
+                        >
+                          {item.is_available ? 'In Stock' : 'Out of Stock'}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Image from 'next/image';
 import { ShoppingBag, Search, Plus, Minus, MapPin, Zap, X, CheckCircle2 } from 'lucide-react';
 import { useCartStore } from '@/lib/cartstore';
 import { supabase } from '@/lib/supabase';
@@ -28,11 +29,11 @@ const CATEGORIES = [
 
 export default function Home() {
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [isStoreOpen, setIsStoreOpen] = useState<boolean>(true);
+  const [mounted, setMounted] = useState(false);
 
   // Checkout modal states
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -44,6 +45,7 @@ export default function Home() {
   const { items, addItem, removeItem, getTotalPrice, getTotalItems, clearCart } = useCartStore();
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);
 
     async function fetchProducts() {
@@ -169,9 +171,10 @@ export default function Home() {
 
       window.open(whatsappUrl, '_blank');
       router.push(`/order/${newOrderId}`);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Database sync error:', err);
-      alert('Error: ' + err.message);
+      const message = err instanceof Error ? err.message : String(err);
+      alert('Error: ' + message);
       setIsSubmitting(false);
     }
   };
@@ -290,7 +293,13 @@ export default function Home() {
                     className="bg-white rounded-xl border border-slate-200 p-2.5 flex flex-col justify-between shadow-sm"
                   >
                     <div className="relative aspect-square w-full rounded-lg bg-slate-50 overflow-hidden mb-2 flex items-center justify-center p-2">
-                      <img src={product.image_url} alt={product.name} className="w-full h-full object-contain" />
+                      <Image
+                        src={product.image_url}
+                        alt={product.name}
+                        fill
+                        sizes="(max-width: 640px) 50vw, 200px"
+                        className="object-contain p-2"
+                      />
                     </div>
                     <div>
                       <span className="text-[11px] text-slate-400 font-medium">{product.unit}</span>
