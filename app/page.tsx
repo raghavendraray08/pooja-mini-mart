@@ -46,6 +46,7 @@ export default function Home() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [isStoreOpen, setIsStoreOpen] = useState<boolean>(true);
+  const [mounted, setMounted] = useState(false);
 
   // Active live order tracking state
   const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
@@ -62,7 +63,9 @@ export default function Home() {
   const [cart, setCart] = useState<CartItem[]>([]);
 
   useEffect(() => {
+    setTimeout(() => {
     setMounted(true);
+    }, 0);
 
     // Fetch Products
     const fetchProducts = async () => {
@@ -102,17 +105,13 @@ export default function Home() {
       .subscribe();
 
     // Realtime Active Order Status Updates
-    const [savedOrderId, setSavedOrderId] = useState<string | null>(null);
+    const savedOrderId = localStorage.getItem('pooja_active_order_id');
     let orderChannel: ReturnType<typeof supabase.channel> | null = null;
 
-    useEffect(() => {
-      const id = localStorage.getItem('pooja_active_order_id');
-      setSavedOrderId(id);
-    }, []);
-
-    useEffect(() => {
-      if (!savedOrderId) return;
-      setActiveOrderId(savedOrderId);
+    if (savedOrderId) {
+      setTimeout(() => {
+        setActiveOrderId(savedOrderId);
+      }, 0);
 
       const fetchOrderStatus = async () => {
         const { data } = await supabase
@@ -141,12 +140,8 @@ export default function Home() {
           }
         )
         .subscribe();
+    }
 
-      return () => {
-        if (orderChannel) orderChannel.unsubscribe();
-      };
-          }
-    }, [savedOrderId]);
     return () => {
       supabase.removeChannel(storeChannel);
       if (orderChannel) supabase.removeChannel(orderChannel);
