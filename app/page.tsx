@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import {
   Search,
-  ShoppingBag,
   Plus,
   Minus,
   X,
@@ -32,15 +31,28 @@ interface CartItem extends Product {
   quantity: number;
 }
 
-const CATEGORIES = [
-  { id: 'all', label: 'All Items' },
-  { id: 'Groceries', label: 'Groceries' },
-  { id: 'Dairy', label: 'Dairy & Milk' },
-  { id: 'Vegetables', label: 'Vegetables' },
-  { id: 'Beverages', label: 'Tea & Drinks' },
-  { id: 'Snacks', label: 'Snacks' },
+const CATEGORIES_SECTIONS = [
+  {
+    title: 'Grocery & kitchen essentials',
+    items: [
+      { id: 'Vegetables', label: 'Vegetables & Fruits' , image: '/' },
+      { id: 'Dairy', label: 'Dairy, Bread & Eggs' , image: '/' },
+      { id: 'Dryfruits', label: 'Dry Fruits & Cereals' , image: '/' },
+      { id: 'Groceries', label: 'Grocery & Staples' , image: '/' },
+      { id: 'Oil' , label: 'Cooking Oil & Ghee' , image: '/' },
+      { id: 'Bakery', label: 'Bakery & Biscuits' , image: '/' },
+    ]
+  },
+  {
+    title: 'Beverages & Snacks',
+    items: [
+      { id: 'Beverages', label: 'Tea, Coffee & Milk Drinks' , image: '/' },
+      { id: 'Snacks', label: 'Snacks & Namkeen' , image: '/' },
+      { id: 'Chocolates', label: 'Chocolates & Sweets' , image: '/' },
+      { id: 'Juices', label: 'Juices & Soft Drinks' , image: '/' },
+    ]
+  },
 ];
-
 export default function Home() {
   const [products, setProducts] = useState<Product[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -296,21 +308,41 @@ export default function Home() {
           </div>
 
           {/* Category Pills */}
-          <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat.id}
-                onClick={() => setSelectedCategory(cat.id)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${
-                  selectedCategory === cat.id
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                {cat.label}
-              </button>
-            ))}
-          </div>
+          <div className="space-y-6">
+  {CATEGORIES_SECTIONS.map((section) => (
+    <div key={section.title}>
+      <h2 className="text-base font-extrabold text-slate-900 mb-3">
+        {section.title}
+      </h2>
+      <div className="grid grid-cols-4 gap-2.5 sm:gap-4">
+        {section.items.map((item) => (
+          <button
+            key={item.id}
+            onClick={() => setSelectedCategory(item.id)}
+            className="flex flex-col items-center text-center group"
+          >
+            <div
+              className={`w-full aspect-square rounded-2xl p-2 flex items-center justify-center transition ${
+                selectedCategory === item.id
+                  ? 'bg-emerald-100 ring-2 ring-emerald-600'
+                  : 'bg-[#e8f4f5] group-hover:bg-[#d6ecef]'
+              }`}
+            >
+              <img
+                src={item.image}
+                alt={item.label}
+                className="w-full h-full object-contain"
+              />
+            </div>
+            <span className="text-[11px] font-bold text-slate-800 leading-tight mt-1.5 line-clamp-2">
+              {item.label}
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  ))}
+</div>
         </div>
       </header>
 
@@ -459,21 +491,16 @@ export default function Home() {
 
       {/* Sticky Bottom Cart Bar */}
       {totalItems > 0 && (
-        <div className="fixed bottom-4 left-4 right-4 max-w-3xl mx-auto z-30">
+        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-30">
           <button
             onClick={() => setIsCheckoutOpen(true)}
-            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl px-4 py-3.5 shadow-lg flex items-center justify-between transition"
+            className="bg-[#0c831f] hover:bg-[#096b19] text-white rounded-full px-5 py-2.5 shadow-xl flex items-center gap-3 transition"
           >
-            <div className="flex items-center gap-2.5">
-              <div className="bg-emerald-700 p-1.5 rounded-lg">
-                <ShoppingBag className="w-4 h-4" />
-              </div>
-              <div className="text-left">
-                <p className="text-xs font-bold">{totalItems} items</p>
-                <p className="text-sm font-extrabold">₹{totalAmount}</p>
-              </div>
+            <div className="text-left leading-tight">
+              <p className="text-sm font-extrabold">View Cart</p>
+              <p className="text-[11px] text-emerald-100 font-medium">{totalItems} items • ₹{totalAmount}</p>
             </div>
-            <span className="text-sm font-bold flex items-center gap-1">
+            <span className="bg-white/20 rounded-full p-1 text-xs font-bold flex">
               Proceed to Order →
             </span>
           </button>
