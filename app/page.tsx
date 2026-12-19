@@ -297,8 +297,8 @@ export default function Home() {
                         src={product.image_url}
                         alt={product.name}
                         fill
-                        sizes="(max-width: 640px) 50vw, 200px"
-                        className="object-contain p-2"
+                        sizes="(max-width: 448px) 50vw, 224px"
+                        className="object-contain"
                       />
                     </div>
                     <div>
