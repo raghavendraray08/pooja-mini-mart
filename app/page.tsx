@@ -1,11 +1,21 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import Image from 'next/image';
-import { ShoppingBag, Search, Plus, Minus, MapPin, Zap, X, CheckCircle2 } from 'lucide-react';
-import { useCartStore } from '@/lib/cartstore';
+import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import { useRouter } from 'next/navigation';
+import {
+  Search,
+  ShoppingBag,
+  Plus,
+  Minus,
+  X,
+  Zap,
+  MapPin,
+  Phone,
+  User,
+  CheckCircle2,
+  AlertCircle,
+} from 'lucide-react';
 
 interface Product {
   id: string;
@@ -13,9 +23,13 @@ interface Product {
   price: number;
   mrp: number;
   unit: string;
-  image_url: string;
   category?: string;
-  is_available?: boolean;
+  image_url: string;
+  is_available: boolean;
+}
+
+interface CartItem extends Product {
+  quantity: number;
 }
 
 const CATEGORIES = [
@@ -24,16 +38,18 @@ const CATEGORIES = [
   { id: 'Dairy', label: 'Dairy & Milk' },
   { id: 'Vegetables', label: 'Vegetables' },
   { id: 'Beverages', label: 'Tea & Drinks' },
-  { id: 'Snacks', label: 'Snacks & Munchies' },
+  { id: 'Snacks', label: 'Snacks' },
 ];
 
 export default function Home() {
-  const router = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [isStoreOpen, setIsStoreOpen] = useState<boolean>(true);
-  const [mounted, setMounted] = useState(false);
+
+  // Active live order tracking state
+  const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
+  const [activeOrderStatus, setActiveOrderStatus] = useState<string>('');
 
   // Checkout modal states
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -42,295 +58,397 @@ export default function Home() {
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { items, addItem, removeItem, getTotalPrice, getTotalItems, clearCart } = useCartStore();
+  // Cart state
+  const [cart, setCart] = useState<CartItem[]>([]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);
 
-    async function fetchProducts() {
-      try {
-        const { data } = await supabase
-          .from('products')
-          .select('*')
-          .eq('is_available', true);
+    // Fetch Products
+    const fetchProducts = async () => {
+      const { data } = await supabase
+        .from('products')
+        .select('*')
+        .eq('is_available', true)
+        .order('created_at', { ascending: false });
 
-        if (data && data.length > 0) {
-          setProducts(data);
-        }
-      } catch (err) {
-        console.log('Error fetching products:', err);
-      }
-    }
+      if (data) setProducts(data);
+    };
 
-    async function fetchStoreStatus() {
+    // Fetch Store Open/Close Status
+    const fetchStoreStatus = async () => {
       const { data } = await supabase
         .from('store_settings')
         .select('is_open')
         .eq('id', 1)
         .single();
 
-      if (data) {
-        setIsStoreOpen(data.is_open);
-      }
-    }
+      if (data) setIsStoreOpen(data.is_open);
+    };
 
     fetchProducts();
     fetchStoreStatus();
 
-    // Realtime listener for store Open/Close status
+    // Realtime Store Status Updates
     const storeChannel = supabase
-      .channel('store-status-channel')
+      .channel('home-store-settings')
       .on(
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'store_settings', filter: 'id=eq.1' },
         (payload) => {
-          setIsStoreOpen(payload.new.is_open);
+          setIsStoreOpen((payload.new as { is_open: boolean }).is_open);
         }
       )
       .subscribe();
 
+    // Realtime Active Order Status Updates
+    const [savedOrderId, setSavedOrderId] = useState<string | null>(null);
+    let orderChannel: ReturnType<typeof supabase.channel> | null = null;
+
+    useEffect(() => {
+      const id = localStorage.getItem('pooja_active_order_id');
+      setSavedOrderId(id);
+    }, []);
+
+    useEffect(() => {
+      if (!savedOrderId) return;
+      setActiveOrderId(savedOrderId);
+
+      const fetchOrderStatus = async () => {
+        const { data } = await supabase
+          .from('orders')
+          .select('status')
+          .eq('id', savedOrderId)
+          .single();
+
+        if (data) setActiveOrderStatus(data.status || 'pending');
+      };
+
+      fetchOrderStatus();
+
+      orderChannel = supabase
+        .channel(`home-order-${savedOrderId}`)
+        .on(
+          'postgres_changes',
+          {
+            event: 'UPDATE',
+            schema: 'public',
+            table: 'orders',
+            filter: `id=eq.${savedOrderId}`,
+          },
+          (payload) => {
+            setActiveOrderStatus((payload.new as { status: string }).status);
+          }
+        )
+        .subscribe();
+
+      return () => {
+        if (orderChannel) orderChannel.unsubscribe();
+      };
+          }
+    }, [savedOrderId]);
     return () => {
       supabase.removeChannel(storeChannel);
+      if (orderChannel) supabase.removeChannel(orderChannel);
     };
   }, []);
 
+  // Cart helper functions
+  const addToCart = (product: Product) => {
+    setCart((prev) => {
+      const existing = prev.find((item) => item.id === product.id);
+      if (existing) {
+        return prev.map((item) =>
+          item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
+        );
+      }
+      return [...prev, { ...product, quantity: 1 }];
+    });
+  };
+
+  const removeFromCart = (productId: string) => {
+    setCart((prev) => {
+      const existing = prev.find((item) => item.id === productId);
+      if (existing && existing.quantity > 1) {
+        return prev.map((item) =>
+          item.id === productId ? { ...item, quantity: item.quantity - 1 } : item
+        );
+      }
+      return prev.filter((item) => item.id !== productId);
+    });
+  };
+
+  const getItemQuantity = (productId: string) => {
+    return cart.find((item) => item.id === productId)?.quantity || 0;
+  };
+
+  const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const totalAmount = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+  // Filtered products
   const filteredProducts = products.filter((product) => {
     const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesCategory =
       selectedCategory === 'all' ||
-      (product.category && product.category.toLowerCase() === selectedCategory.toLowerCase());
+      (product.category || 'Groceries').toLowerCase() === selectedCategory.toLowerCase();
     return matchesSearch && matchesCategory;
   });
 
-  const getItemQuantity = (id: string) => {
-    if (!mounted) return 0;
-    const item = items.find((i) => i.id === id);
-    return item ? item.quantity : 0;
-  };
-
-  const handleFinalOrder = async (e: React.FormEvent) => {
+  // Place Order Handler
+  const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isStoreOpen) {
-      alert('Sorry! Pooja Mini Mart is currently closed.');
+      alert('Sorry! Store is currently closed.');
       return;
     }
-    if (!customerName || !customerPhone || !deliveryAddress) {
-      alert('Please fill name, phone number, and address');
+    if (!customerName || !customerPhone || !deliveryAddress || cart.length === 0) {
+      alert('Please fill all delivery details.');
       return;
     }
 
     setIsSubmitting(true);
 
-    try {
-      const { data, error } = await supabase
-        .from('orders')
-        .insert([
-          {
-            customer_name: customerName,
-            customer_phone: customerPhone,
-            delivery_address: deliveryAddress,
-            items: items,
-            total_amount: getTotalPrice(),
-            status: 'pending',
-          },
-        ])
-        .select()
-        .single();
+    const orderItems = cart.map((item) => ({
+      id: item.id,
+      name: item.name,
+      price: item.price,
+      quantity: item.quantity,
+      unit: item.unit,
+    }));
 
-      if (error || !data) {
-        console.error('Order Insert Error:', error);
-        alert('Failed to save order to database: ' + error?.message);
-        setIsSubmitting(false);
-        return;
-      }
+    const { data, error } = await supabase
+      .from('orders')
+      .insert([
+        {
+          customer_name: customerName,
+          customer_phone: customerPhone,
+          delivery_address: deliveryAddress,
+          items: orderItems,
+          total_amount: totalAmount,
+          status: 'pending',
+        },
+      ])
+      .select()
+      .single();
 
-      const newOrderId = data.id;
-      const trackingLink = `${window.location.origin}/order/${newOrderId}`;
-
-      let message = `🛒 *NEW ORDER - POOJA MINI MART*\n`;
-      message += `👤 *Customer:* ${customerName}\n`;
-      message += `📞 *Phone:* ${customerPhone}\n`;
-      message += `📍 *Address:* ${deliveryAddress}\n\n`;
-      message += `*Items:*\n`;
-
-      items.forEach((item, index) => {
-        message += `${index + 1}. ${item.name} (${item.unit}) x ${item.quantity} = ₹${item.price * item.quantity}\n`;
-      });
-
-      message += `\n*Total Amount: ₹${getTotalPrice()}*`;
-      message += `\n*Track Live Order:* ${trackingLink}`;
-      message += `\n*Payment Mode:* Cash on Delivery / UPI`;
-
-      const storeNumber = '919635888288';
-      const whatsappUrl = `https://wa.me/${storeNumber}?text=${encodeURIComponent(message)}`;
-
-      clearCart();
-      setIsCheckoutOpen(false);
+    if (error || !data) {
+      alert('Failed to place order: ' + (error?.message || 'Unknown error'));
       setIsSubmitting(false);
-
-      window.open(whatsappUrl, '_blank');
-      router.push(`/order/${newOrderId}`);
-    } catch (err: unknown) {
-      console.error('Database sync error:', err);
-      const message = err instanceof Error ? err.message : String(err);
-      alert('Error: ' + message);
-      setIsSubmitting(false);
+      return;
     }
+
+    // Save active order ID for live status banner
+    localStorage.setItem('pooja_active_order_id', data.id);
+    setActiveOrderId(data.id);
+    setActiveOrderStatus('pending');
+
+    // Open WhatsApp message with live tracking link
+    const trackingUrl = `${window.location.origin}/order/${data.id}`;
+    const itemsText = orderItems
+      .map((i) => `- ${i.name} (${i.unit}) x ${i.quantity} = ₹${i.price * i.quantity}`)
+      .join('\n');
+
+    const message = `*New Order - Pooja Mini Mart*\n\n*Name:* ${customerName}\n*Phone:* ${customerPhone}\n*Address:* ${deliveryAddress}\n\n*Items:*\n${itemsText}\n\n*Total Amount:* ₹${totalAmount}\n\n*Track Order:* ${trackingUrl}`;
+    const whatsappUrl = `https://wa.me/919635888288?text=${encodeURIComponent(message)}`;
+
+    setCart([]);
+    setIsCheckoutOpen(false);
+    setIsSubmitting(false);
+    window.open(whatsappUrl, '_blank');
   };
 
+  if (!mounted) return null;
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 pb-32">
-      {/* Top Header */}
-      <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3 shadow-sm">
-        <div className="max-w-md mx-auto flex items-center justify-between">
-          <div>
-            <div className="flex items-center gap-1 text-emerald-600 font-extrabold text-lg tracking-tight">
-              <Zap className="w-5 h-5 fill-emerald-600" />
-              <span>POOJA MINI MART</span>
+    <div className="min-h-screen bg-slate-50 text-slate-900 pb-28">
+      {/* Header */}
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div className="max-w-3xl mx-auto px-4 py-3 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="font-extrabold text-lg text-emerald-700 tracking-tight flex items-center gap-1">
+                <Zap className="w-5 h-5 fill-emerald-600 text-emerald-600" />
+                POOJA MINI MART
+              </h1>
+              <p className="text-[11px] text-slate-500 font-medium">Instant Delivery • 15 Mins</p>
             </div>
-            <p className="text-xs text-slate-500 flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5 text-slate-400" /> Instant Delivery • 15 Mins
-            </p>
-          </div>
-
-          {/* Live Store Open/Closed Badge */}
-          <span
-            className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 ${
-              isStoreOpen
-                ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
-                : 'bg-red-100 text-red-700 border border-red-200'
-            }`}
-          >
             <span
-              className={`w-2 h-2 rounded-full ${
-                isStoreOpen ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'
+              className={`text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1.5 border ${
+                isStoreOpen
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-rose-50 text-rose-700 border-rose-200'
               }`}
-            />
-            {isStoreOpen ? 'Open Now' : 'Closed'}
-          </span>
-        </div>
-
-        {/* Closed Banner Notice */}
-        {!isStoreOpen && (
-          <div className="max-w-md mx-auto mt-2.5 bg-red-50 border border-red-200 text-red-700 text-xs font-semibold px-3 py-2 rounded-xl text-center">
-            Store is currently closed. Online orders will resume soon!
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  isStoreOpen ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'
+                }`}
+              />
+              {isStoreOpen ? 'Open Now' : 'Closed'}
+            </span>
           </div>
-        )}
 
-        {/* Search Bar */}
-        <div className="max-w-md mx-auto mt-2.5">
+          {/* Search Bar */}
           <div className="relative">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search atta, dal, oil, tea..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-slate-100 rounded-xl pl-9 pr-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full bg-slate-100 border border-slate-200 rounded-xl pl-9 pr-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition"
             />
           </div>
-        </div>
 
-        {/* Horizontal Category Filter */}
-        <div className="max-w-md mx-auto mt-3 overflow-x-auto no-scrollbar flex gap-2 pb-1">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => setSelectedCategory(cat.id)}
-              className={`whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold transition shrink-0 ${
-                selectedCategory === cat.id
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              {cat.label}
-            </button>
-          ))}
+          {/* Category Pills */}
+          <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat.id}
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${
+                  selectedCategory === cat.id
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="max-w-md mx-auto px-4 mt-3">
-        {/* Banner */}
-        <div className="bg-gradient-to-r from-emerald-600 to-teal-700 text-white rounded-2xl p-4 shadow-sm">
-          <span className="bg-white/20 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
+      <main className="max-w-3xl mx-auto px-4 mt-4 space-y-4">
+        {/* Live Auto-Updating Order Status Banner */}
+        {activeOrderId && (
+          <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 flex items-center justify-between shadow-sm">
+            <div>
+              <p className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                Live Order Status
+              </p>
+              <p className="text-sm font-extrabold text-slate-800 mt-0.5 capitalize">
+                {activeOrderStatus === 'packing'
+                  ? '📦 Packing your items...'
+                  : activeOrderStatus === 'out_for_delivery'
+                  ? '🛵 Out for delivery!'
+                  : activeOrderStatus === 'delivered'
+                  ? '✅ Order Delivered!'
+                  : activeOrderStatus === 'cancelled'
+                  ? '❌ Order Cancelled'
+                  : '⏳ Order Received (Pending)'}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Link
+                href={`/order/${activeOrderId}`}
+                className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-xl"
+              >
+                Track →
+              </Link>
+              {(activeOrderStatus === 'delivered' || activeOrderStatus === 'cancelled') && (
+                <button
+                  onClick={() => {
+                    localStorage.removeItem('pooja_active_order_id');
+                    setActiveOrderId(null);
+                  }}
+                  className="text-xs text-slate-500 hover:text-slate-700 font-semibold px-1.5 py-1"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Store Closed Notice */}
+        {!isStoreOpen && (
+          <div className="bg-rose-50 border border-rose-200 rounded-2xl p-3.5 flex items-center gap-2.5 text-rose-800 text-xs font-semibold">
+            <AlertCircle className="w-5 h-5 shrink-0 text-rose-600" />
+            <span>Store is currently closed. You can browse items, and order once we reopen!</span>
+          </div>
+        )}
+
+        {/* Promo Banner */}
+        <div className="bg-gradient-to-r from-emerald-700 to-teal-600 text-white rounded-2xl p-5 shadow-sm">
+          <span className="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-full">
             Lowest Prices
           </span>
-          <h2 className="text-lg font-bold mt-1">Daily Grocery & Essentials</h2>
-          <p className="text-xs text-emerald-100">Fast delivery right at your doorstep</p>
+          <h2 className="text-xl font-extrabold mt-2">Daily Grocery & Essentials</h2>
+          <p className="text-xs text-emerald-100 mt-0.5">Fast delivery right at your doorstep</p>
         </div>
 
         {/* Products Grid */}
-        <div className="mt-5">
+        <div>
           <div className="flex items-center justify-between mb-3">
-            <h3 className="font-bold text-slate-800 text-sm">
-              {selectedCategory === 'all'
-                ? 'Popular Grocery Items'
-                : CATEGORIES.find((c) => c.id === selectedCategory)?.label}
-            </h3>
-            <span className="text-xs text-slate-400 font-semibold">{filteredProducts.length} items</span>
+            <h3 className="font-bold text-slate-800 text-sm">Popular Grocery Items</h3>
+            <span className="text-xs text-slate-500 font-medium">{filteredProducts.length} items</span>
           </div>
 
           {filteredProducts.length === 0 ? (
-            <div className="bg-white rounded-2xl p-8 text-center border border-slate-200 mt-2">
-              <ShoppingBag className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-              <p className="text-xs font-semibold text-slate-600">No items found in this category</p>
-              <button
-                onClick={() => setSelectedCategory('all')}
-                className="mt-2 text-xs text-emerald-600 font-bold"
-              >
-                View all products
-              </button>
+            <div className="bg-white rounded-2xl p-10 text-center border border-slate-200">
+              <p className="text-sm font-semibold text-slate-600">No products found</p>
+              <p className="text-xs text-slate-400 mt-1">Try searching for something else.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {filteredProducts.map((product) => {
                 const qty = getItemQuantity(product.id);
                 return (
                   <div
                     key={product.id}
-                    className="bg-white rounded-xl border border-slate-200 p-2.5 flex flex-col justify-between shadow-sm"
+                    className="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm flex flex-col justify-between"
                   >
-                    <div className="relative aspect-square w-full rounded-lg bg-slate-50 overflow-hidden mb-2 flex items-center justify-center p-2">
-                      <Image
-                        src={product.image_url}
-                        alt={product.name}
-                        fill
-                        sizes="(max-width: 448px) 50vw, 224px"
-                        className="object-contain"
-                      />
-                    </div>
                     <div>
-                      <span className="text-[11px] text-slate-400 font-medium">{product.unit}</span>
-                      <h4 className="text-xs font-semibold text-slate-800 line-clamp-2 leading-snug mt-0.5">
+                      <div className="relative aspect-square w-full rounded-xl bg-slate-50 overflow-hidden mb-2 p-2 flex items-center justify-center">
+                        <img
+                          src={product.image_url}
+                          alt={product.name}
+                          className="w-full h-full object-contain"
+                          loading="lazy"
+                        />
+                      </div>
+                      <p className="text-[10px] text-slate-400 font-semibold">{product.unit}</p>
+                      <h4 className="text-xs font-bold text-slate-800 line-clamp-2 mt-0.5 min-h-[2rem]">
                         {product.name}
                       </h4>
                     </div>
-                    <div className="mt-3 flex items-center justify-between pt-2 border-t border-slate-100">
+
+                    <div className="flex items-center justify-between mt-3">
                       <div>
-                        <div className="text-sm font-bold text-slate-900">₹{product.price}</div>
-                        <div className="text-[10px] text-slate-400 line-through">₹{product.mrp}</div>
+                        <p className="text-sm font-extrabold text-slate-900">₹{product.price}</p>
+                        {product.mrp > product.price && (
+                          <p className="text-[10px] text-slate-400 line-through">₹{product.mrp}</p>
+                        )}
                       </div>
 
-                      {!isStoreOpen ? (
-                        <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-lg">
-                          Closed
-                        </span>
-                      ) : qty === 0 ? (
+                      {qty === 0 ? (
                         <button
-                          onClick={() => addItem(product)}
-                          className="bg-emerald-50 text-emerald-700 border border-emerald-600 px-3 py-1 rounded-lg text-xs font-bold hover:bg-emerald-600 hover:text-white transition"
+                          onClick={() => addToCart(product)}
+                          disabled={!isStoreOpen}
+                          className={`text-xs font-bold px-3.5 py-1.5 rounded-xl border transition ${
+                            isStoreOpen
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-600 hover:text-white'
+                              : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                          }`}
                         >
                           ADD
                         </button>
                       ) : (
-                        <div className="flex items-center bg-emerald-600 text-white rounded-lg">
-                          <button onClick={() => removeItem(product.id)} className="p-1 hover:bg-emerald-700 rounded-l-lg">
+                        <div className="flex items-center gap-1.5 bg-emerald-600 text-white rounded-xl px-1.5 py-1 shadow-sm">
+                          <button
+                            onClick={() => removeFromCart(product.id)}
+                            className="p-0.5 hover:bg-emerald-700 rounded"
+                          >
                             <Minus className="w-3.5 h-3.5" />
                           </button>
-                          <span className="px-2 text-xs font-bold">{qty}</span>
-                          <button onClick={() => addItem(product)} className="p-1 hover:bg-emerald-700 rounded-r-lg">
+                          <span className="text-xs font-bold min-w-[14px] text-center">{qty}</span>
+                          <button
+                            onClick={() => addToCart(product)}
+                            className="p-0.5 hover:bg-emerald-700 rounded"
+                          >
                             <Plus className="w-3.5 h-3.5" />
                           </button>
                         </div>
@@ -344,47 +462,67 @@ export default function Home() {
         </div>
       </main>
 
-      {/* Floating Bottom Cart Bar */}
-      {mounted && isStoreOpen && getTotalItems() > 0 && (
-        <div className="fixed bottom-4 left-0 right-0 px-4 z-40">
-          <div className="max-w-md mx-auto bg-emerald-600 text-white rounded-2xl p-3.5 shadow-xl flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="bg-emerald-700 p-2 rounded-xl">
-                <ShoppingBag className="w-5 h-5 text-white" />
+      {/* Sticky Bottom Cart Bar */}
+      {totalItems > 0 && (
+        <div className="fixed bottom-4 left-4 right-4 max-w-3xl mx-auto z-30">
+          <button
+            onClick={() => setIsCheckoutOpen(true)}
+            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl px-4 py-3.5 shadow-lg flex items-center justify-between transition"
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="bg-emerald-700 p-1.5 rounded-lg">
+                <ShoppingBag className="w-4 h-4" />
               </div>
-              <div>
-                <p className="text-xs font-medium text-emerald-100">{getTotalItems()} ITEMS</p>
-                <p className="text-sm font-bold">₹{getTotalPrice()}</p>
+              <div className="text-left">
+                <p className="text-xs font-bold">{totalItems} items</p>
+                <p className="text-sm font-extrabold">₹{totalAmount}</p>
               </div>
             </div>
-            <button
-              onClick={() => setIsCheckoutOpen(true)}
-              className="bg-white text-emerald-700 font-bold text-xs px-4 py-2.5 rounded-xl shadow hover:bg-emerald-50 transition"
-            >
-              Checkout Now →
-            </button>
-          </div>
+            <span className="text-sm font-bold flex items-center gap-1">
+              Proceed to Order →
+            </span>
+          </button>
         </div>
       )}
 
       {/* Checkout Modal */}
       {isCheckoutOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-sm">
-          <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl animate-in slide-in-from-bottom duration-200">
-            <div className="flex items-center justify-between border-b pb-3">
-              <h3 className="font-bold text-slate-800 text-base">Delivery Details</h3>
-              <button onClick={() => setIsCheckoutOpen(false)} className="p-1 text-slate-400 hover:text-slate-600">
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+              <h3 className="font-extrabold text-base text-slate-800">Complete Your Order</h3>
+              <button
+                onClick={() => setIsCheckoutOpen(false)}
+                className="p-1.5 hover:bg-slate-100 rounded-full text-slate-500"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleFinalOrder} className="mt-4 space-y-3">
+            <div className="bg-slate-50 rounded-2xl p-3 mb-4 space-y-1.5">
+              {cart.map((item) => (
+                <div key={item.id} className="flex justify-between text-xs text-slate-700">
+                  <span>
+                    {item.name} ({item.unit}) × <strong>{item.quantity}</strong>
+                  </span>
+                  <span className="font-bold">₹{item.price * item.quantity}</span>
+                </div>
+              ))}
+              <div className="border-t border-slate-200 pt-2 mt-2 flex justify-between text-sm font-extrabold text-emerald-700">
+                <span>Total Amount</span>
+                <span>₹{totalAmount}</span>
+              </div>
+            </div>
+
+            <form onSubmit={handlePlaceOrder} className="space-y-3">
               <div>
-                <label className="text-xs font-semibold text-slate-600">Full Name</label>
+                <label className="text-xs font-semibold text-slate-600 flex items-center gap-1">
+                  <User className="w-3.5 h-3.5" /> Full Name
+                </label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Raghavendra Ray"
+                  placeholder="Enter your name"
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   className="w-full mt-1 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
@@ -392,7 +530,9 @@ export default function Home() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-600">Phone Number (WhatsApp)</label>
+                <label className="text-xs font-semibold text-slate-600 flex items-center gap-1">
+                  <Phone className="w-3.5 h-3.5" /> Mobile Number
+                </label>
                 <input
                   type="tel"
                   required
@@ -404,29 +544,26 @@ export default function Home() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-600">Delivery Address</label>
+                <label className="text-xs font-semibold text-slate-600 flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5" /> Delivery Address
+                </label>
                 <textarea
                   required
                   rows={2}
-                  placeholder="House No, Landmark, Area..."
+                  placeholder="House no., Landmark, Area"
                   value={deliveryAddress}
                   onChange={(e) => setDeliveryAddress(e.target.value)}
                   className="w-full mt-1 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 
-              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 flex justify-between items-center text-xs">
-                <span className="text-slate-600">Total Bill Amount:</span>
-                <span className="font-bold text-sm text-emerald-700">₹{getTotalPrice()}</span>
-              </div>
-
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl text-sm hover:bg-emerald-700 transition flex items-center justify-center gap-2"
+                className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 shadow-sm transition"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                {isSubmitting ? 'Placing Order...' : 'Send Order via WhatsApp'}
+                {isSubmitting ? 'Placing Order...' : `Place Order (₹${totalAmount})`}
               </button>
             </form>
           </div>
