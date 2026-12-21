@@ -1,5 +1,6 @@
 'use client';
 
+/*eslint-disable @next/next/no-img-element */
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
@@ -306,43 +307,6 @@ export default function Home() {
               className="w-full bg-slate-100 border border-slate-200 rounded-xl pl-9 pr-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition"
             />
           </div>
-
-          {/* Category Pills */}
-          <div className="space-y-6">
-  {CATEGORIES_SECTIONS.map((section) => (
-    <div key={section.title}>
-      <h2 className="text-base font-extrabold text-slate-900 mb-3">
-        {section.title}
-      </h2>
-      <div className="grid grid-cols-4 gap-2.5 sm:gap-4">
-        {section.items.map((item) => (
-          <button
-            key={item.id}
-            onClick={() => setSelectedCategory(item.id)}
-            className="flex flex-col items-center text-center group"
-          >
-            <div
-              className={`w-full aspect-square rounded-2xl p-2 flex items-center justify-center transition ${
-                selectedCategory === item.id
-                  ? 'bg-emerald-100 ring-2 ring-emerald-600'
-                  : 'bg-[#e8f4f5] group-hover:bg-[#d6ecef]'
-              }`}
-            >
-              <img
-                src={item.image}
-                alt={item.label}
-                className="w-full h-full object-contain"
-              />
-            </div>
-            <span className="text-[11px] font-bold text-slate-800 leading-tight mt-1.5 line-clamp-2">
-              {item.label}
-            </span>
-          </button>
-        ))}
-      </div>
-    </div>
-  ))}
-</div>
         </div>
       </header>
 
@@ -406,7 +370,42 @@ export default function Home() {
           <h2 className="text-xl font-extrabold mt-2">Daily Grocery & Essentials</h2>
           <p className="text-xs text-emerald-100 mt-0.5">Fast delivery right at your doorstep</p>
         </div>
-
+         {/* Category Pills */}
+          <div className="space-y-6">
+  {CATEGORIES_SECTIONS.map((section) => (
+    <div key={section.title}>
+      <h2 className="text-base font-extrabold text-slate-900 mb-3">
+        {section.title}
+      </h2>
+      <div className="grid grid-cols-4 gap-2.5 sm:gap-4">
+        {section.items.map((item) => (
+          <button
+            key={item.id}
+            onClick={() => setSelectedCategory(item.id)}
+            className="flex flex-col items-center text-center group"
+          >
+            <div
+              className={`w-full aspect-square rounded-2xl p-2 flex items-center justify-center transition ${
+                selectedCategory === item.id
+                  ? 'bg-emerald-100 ring-2 ring-emerald-600'
+                  : 'bg-[#e8f4f5] group-hover:bg-[#d6ecef]'
+              }`}
+            >
+              <img
+                src={item.image}
+                alt={item.label}
+                className="w-full h-full object-contain"
+              />
+            </div>
+            <span className="text-[11px] font-bold text-slate-800 leading-tight mt-1.5 line-clamp-2">
+              {item.label}
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  ))}
+</div>
         {/* Products Grid */}
         <div>
           <div className="flex items-center justify-between mb-3">
