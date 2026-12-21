@@ -36,12 +36,12 @@ const CATEGORIES_SECTIONS = [
   {
     title: 'Grocery & kitchen essentials',
     items: [
-      { id: 'Vegetables', label: 'Vegetables & Fruits' , image: '/' },
-      { id: 'Dairy', label: 'Dairy, Bread & Eggs' , image: '/' },
-      { id: 'Dryfruits', label: 'Dry Fruits & Cereals' , image: '/' },
-      { id: 'Groceries', label: 'Grocery & Staples' , image: '/' },
-      { id: 'Oil' , label: 'Cooking Oil & Ghee' , image: '/' },
-      { id: 'Bakery', label: 'Bakery & Biscuits' , image: '/' },
+      { id: 'Vegetables', label: 'Vegetables & Fruits' , image:'/images/a-vibrant-assortment-of-fresh-fruits-and-vegetables-isolated-on-a-transparent-background-free-png.webp' },
+      { id: 'Dairy', label: 'Dairy, Bread & Eggs' , image: '/images/category-dairy.webp' },
+      { id: 'Dryfruits', label: 'Dry Fruits & Cereals' , image: '/images/dry fruits.webp' },
+      { id: 'Groceries', label: 'Grocery & Staples' , image: '/images/grocery & staples.webp' },
+      { id: 'Oil' , label: 'Cooking Oil & Ghee' , image: '/images/cooking oil & ghee.jpg' },
+      { id: 'Bakery', label: 'Bakery & Biscuits' , image: '/images/Biscuits-and-Bakery.avif' },
     ]
   },
   {
