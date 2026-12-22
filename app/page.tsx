@@ -58,6 +58,77 @@ export default function Home() {
   const [products, setProducts] = useState<Product[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [sortBy, setSortBy] = useState<'default' | 'low-to-high' | 'high-to-low'>('default');
+  const [userLocation, setUserLocation] = useState<string>('Pooja Mini Mart');
+
+useEffect(() => {
+  if (!navigator.geolocation) return;
+
+  navigator.geolocation.getCurrentPosition(
+    async (position) => {
+      const { latitude, longitude } = position.coords;
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`
+        );
+        const data = await res.json();
+        const area =
+          data.address?.suburb ||
+          data.address?.neighbourhood ||
+          data.address?.village ||
+          data.address?.town ||
+          data.address?.city_district ||
+          '';
+        const city =
+          data.address?.city ||
+          data.address?.state_district ||
+          data.address?.state ||
+          '';
+
+        const formatted = [area, city].filter(Boolean).join(', ');
+        if (formatted) setUserLocation(formatted);
+      } catch {
+        setUserLocation('Location unavailable');
+      }
+    },
+    () => {
+      setUserLocation('Location permission denied');
+    }
+  );
+}, []);
+
+  navigator.geolocation.getCurrentPosition(
+    async (position) => {
+      const { latitude, longitude } = position.coords;
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`
+        );
+        const data = await res.json();
+        const area =
+          data.address?.suburb ||
+          data.address?.neighbourhood ||
+          data.address?.village ||
+          data.address?.town ||
+          data.address?.city_district ||
+          '';
+        const city =
+          data.address?.city ||
+          data.address?.state_district ||
+          data.address?.state ||
+          '';
+
+        const formatted = [area, city].filter(Boolean).join(', ');
+        setUserLocation(formatted || 'Live Location');
+      } catch {
+        setUserLocation('Location unavailable');
+      }
+    },
+    () => {
+      setUserLocation('Location permission denied');
+    }
+  );
+
   const [isStoreOpen, setIsStoreOpen] = useState<boolean>(true);
   const [mounted, setMounted] = useState(false);
 
@@ -200,6 +271,13 @@ export default function Home() {
       selectedCategory === 'all' ||
       product.categories?.slug === selectedCategory;
     return matchesCategory && matchesSearch;
+  }).sort((a, b) => {
+    if (sortBy === 'low-to-high') {
+      return a.price - b.price;
+    } else if (sortBy === 'high-to-low') {
+      return b.price - a.price;
+    }
+    return 0;
   });
 
   // Place Order Handler
@@ -504,7 +582,170 @@ export default function Home() {
           )}
         </div>
       </main>
+      {/* Pooja Mini Mart - Split Category & Product View */}
+{selectedCategory !== 'all' && (
+  <div className="fixed inset-0 z-50 bg-white flex flex-col">
+    {/* Top Header: Back button, Category Title & Live Location */}
+    <header className="flex items-center justify-between px-3 py-2.5 border-b border-slate-200 bg-white shrink-0">
+      <div className="flex items-center gap-3 min-w-0">
+        <button
+          onClick={() => {
+            setSelectedCategory('all');
+            setSortBy('default');
+          }}
+          className="w-8 h-8 shrink-0 flex items-center justify-center rounded-full bg-slate-100 text-slate-800 font-bold hover:bg-slate-200 transition"
+          aria-label="Back to home"
+        >
+          ←
+        </button>
+        <div className="min-w-0">
+          <h1 className="text-sm font-bold text-slate-900 leading-tight truncate">
+            {selectedCategory}
+          </h1>
+          <p className="text-[11px] text-emerald-700 font-medium truncate">
+            {userLocation}
+          </p>
+        </div>
+      </div>
+      <span className="text-xs text-slate-500 font-medium shrink-0 ml-2">
+        {filteredProducts.length} items
+      </span>
+    </header>
 
+    {/* Main Split Body */}
+    <div className="flex flex-1 overflow-hidden">
+      {/* Left Sidebar: Category Navigation */}
+      <aside className="w-[84px] border-r border-slate-200 bg-slate-50 overflow-y-auto shrink-0 py-2 space-y-1.5">
+        {CATEGORIES_SECTIONS.flatMap((s) => s.items).map((item) => {
+          const isActive = selectedCategory === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => setSelectedCategory(item.id)}
+              className={`w-full flex flex-col items-center px-1.5 py-2 relative transition ${
+                isActive ? 'bg-white' : 'hover:bg-slate-100'
+              }`}
+            >
+              {isActive && (
+                <span className="absolute right-0 top-2 bottom-2 w-1 bg-emerald-600 rounded-l-full" />
+              )}
+              <div
+                className={`w-12 h-12 rounded-xl overflow-hidden flex items-center justify-center p-1 border ${
+                  isActive
+                    ? 'bg-emerald-50 border-emerald-500'
+                    : 'bg-white border-slate-200'
+                }`}
+              >
+                <img
+                  src={item.image}
+                  alt={item.label}
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <span
+                className={`text-[10px] mt-1 leading-tight text-center ${
+                  isActive ? 'font-bold text-emerald-700' : 'text-slate-600'
+                }`}
+              >
+                {item.label}
+              </span>
+            </button>
+          );
+        })}
+      </aside>
+
+      {/* Right Panel: Sort Bar & Product Grid */}
+      <div className="flex-1 overflow-y-auto bg-white p-2.5">
+        {/* Horizontal Sort Filter */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-2.5 mb-2.5 border-b border-slate-100">
+          <button
+            onClick={() => setSortBy('default')}
+            className={`px-2.5 py-1 rounded-lg border text-xs font-medium whitespace-nowrap transition ${
+              sortBy === 'default'
+                ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
+                : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            All Items
+          </button>
+          <button
+            onClick={() => setSortBy('low-to-high')}
+            className={`px-2.5 py-1 rounded-lg border text-xs font-medium whitespace-nowrap transition ${
+              sortBy === 'low-to-high'
+                ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
+                : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            Price: Low to High
+          </button>
+          <button
+            onClick={() => setSortBy('high-to-low')}
+            className={`px-2.5 py-1 rounded-lg border text-xs font-medium whitespace-nowrap transition ${
+              sortBy === 'high-to-low'
+                ? 'bg-emerald-50 border-emerald-500 text-emerald-700'
+                : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            Price: High to Low
+          </button>
+        </div>
+
+        {/* 2-Column Product Grid */}
+        {filteredProducts.length === 0 ? (
+          <div className="text-center py-16 text-slate-500 text-sm">
+            No products available in this category yet.
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-2.5 pb-20">
+            {filteredProducts.map((product) => (
+              <div
+                key={product.id}
+                className="border border-slate-200 rounded-xl p-2 flex flex-col justify-between bg-white shadow-sm"
+              >
+                <div className="aspect-square w-full bg-slate-50 rounded-lg overflow-hidden mb-2 flex items-center justify-center">
+                  <img
+                    src={product.image_url}
+                    alt={product.name}
+                    className="w-full h-full object-contain p-1"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
+                      {product.unit}
+                    </span>
+                    <button
+                      onClick={() => addToCart(product)}
+                      className="text-[11px] font-bold text-emerald-700 border border-emerald-600 bg-emerald-50 hover:bg-emerald-600 hover:text-white px-3 py-0.5 rounded-lg transition"
+                    >
+                      ADD
+                    </button>
+                  </div>
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-xs font-bold text-slate-900">
+                      ₹{product.price}
+                    </span>
+                    {product.mrp && (
+                      <span className="text-[10px] text-slate-400 line-through">
+                        ₹{product.mrp}
+                      </span>
+                    )}
+                  </div>
+                  <h4 className="text-[11px] font-medium text-slate-800 line-clamp-2 mt-0.5 leading-snug">
+                    {product.name}
+                  </h4>
+                  <p className="text-[10px] text-emerald-700 font-medium mt-1">
+                    Fast Delivery
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  </div>
+)}
       {/* Sticky Bottom Cart Bar */}
       {totalItems > 0 && (
         <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-30">
