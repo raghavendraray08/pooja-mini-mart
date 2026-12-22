@@ -96,7 +96,18 @@ useEffect(() => {
     }
   );
 }, []);
+const allCategories = CATEGORIES_SECTIONS.flatMap((section) => section.items);
+const [activeBannerIndex, setActiveBannerIndex] = useState(0);
 
+useEffect(() => {
+  if (allCategories.length === 0) return;
+
+  const timer = setInterval(() => {
+    setActiveBannerIndex((prev) => (prev + 1) % allCategories.length);
+  }, 3000);
+
+  return () => clearInterval(timer);
+}, [allCategories.length]);
   const [isStoreOpen, setIsStoreOpen] = useState<boolean>(true);
   const [mounted, setMounted] = useState(false);
 
@@ -408,14 +419,67 @@ useEffect(() => {
           </div>
         )}
         {selectedCategory === 'all' && (<>
-        {/* Promo Banner */}
-        <div className="bg-gradient-to-r from-emerald-700 to-teal-600 text-white rounded-2xl p-5 shadow-sm">
-          <span className="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-full">
+        {/* Live Auto-Sliding Category Banner */}
+{allCategories.length > 0 && (() => {
+  const currentBanner = allCategories[activeBannerIndex];
+  return (
+    <div
+      onClick={() => setSelectedCategory(currentBanner.id)}
+      className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-600 text-white p-4 mb-5 cursor-pointer shadow-sm transition-all duration-500"
+    >
+      <div className="flex items-center justify-between gap-3">
+        {/* Left Text Content */}
+        <div className="min-w-0 flex-1">
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">
+            <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse" />
             Lowest Prices
           </span>
-          <h2 className="text-xl font-extrabold mt-2">Daily Grocery & Essentials</h2>
-          <p className="text-xs text-emerald-100 mt-0.5">Fast delivery right at your doorstep</p>
+
+          <h2 className="text-lg font-extrabold mt-2 leading-tight truncate">
+            {currentBanner.label}
+          </h2>
+
+          <p className="text-xs text-emerald-100 mt-0.5">
+            Fast delivery right at your doorstep
+          </p>
+
+          <span className="inline-block mt-2.5 text-[11px] font-bold bg-white text-emerald-800 px-3 py-1 rounded-full">
+            Shop Now →
+          </span>
         </div>
+
+        {/* Right Category Image */}
+        <div className="w-24 h-24 shrink-0 rounded-xl bg-white/95 p-2 flex items-center justify-center shadow-md">
+          <img
+            src={currentBanner.image}
+            alt={currentBanner.label}
+            className="w-full h-full object-contain"
+          />
+        </div>
+      </div>
+
+      {/* Bottom Slide Indicator Dots */}
+      <div
+        className="flex items-center justify-center gap-1.5 mt-3"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {allCategories.map((item, idx) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setActiveBannerIndex(idx)}
+            aria-label={`Show ${item.label}`}
+            className={`h-1.5 rounded-full transition-all duration-300 ${
+              idx === activeBannerIndex
+                ? 'w-5 bg-white'
+                : 'w-1.5 bg-white/40 hover:bg-white/70'
+            }`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+})()}
          {/* Category Pills */}
           <div className="space-y-6">
   {CATEGORIES_SECTIONS.map((section) => (
