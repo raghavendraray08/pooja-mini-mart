@@ -97,38 +97,6 @@ useEffect(() => {
   );
 }, []);
 
-  navigator.geolocation.getCurrentPosition(
-    async (position) => {
-      const { latitude, longitude } = position.coords;
-      try {
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`
-        );
-        const data = await res.json();
-        const area =
-          data.address?.suburb ||
-          data.address?.neighbourhood ||
-          data.address?.village ||
-          data.address?.town ||
-          data.address?.city_district ||
-          '';
-        const city =
-          data.address?.city ||
-          data.address?.state_district ||
-          data.address?.state ||
-          '';
-
-        const formatted = [area, city].filter(Boolean).join(', ');
-        setUserLocation(formatted || 'Live Location');
-      } catch {
-        setUserLocation('Location unavailable');
-      }
-    },
-    () => {
-      setUserLocation('Location permission denied');
-    }
-  );
-
   const [isStoreOpen, setIsStoreOpen] = useState<boolean>(true);
   const [mounted, setMounted] = useState(false);
 
