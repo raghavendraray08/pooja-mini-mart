@@ -23,7 +23,7 @@ interface Product {
   price: number;
   mrp: number;
   unit: string;
-  category?: string;
+  categories?:{ slug: string; name: string } | null;
   image_url: string;
   is_available: boolean;
 }
@@ -84,7 +84,7 @@ export default function Home() {
     const fetchProducts = async () => {
       const { data } = await supabase
         .from('products')
-        .select('*')
+        .select('*, categories(slug, name)')
         .eq('is_available', true)
         .order('created_at', { ascending: false });
 
@@ -198,8 +198,8 @@ export default function Home() {
     const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesCategory =
       selectedCategory === 'all' ||
-      (product.category || 'Groceries').toLowerCase() === selectedCategory.toLowerCase();
-    return matchesSearch && matchesCategory;
+      product.categories?.slug === selectedCategory;
+    return matchesCategory && matchesSearch;
   });
 
   // Place Order Handler
@@ -381,8 +381,11 @@ export default function Home() {
         {section.items.map((item) => (
           <button
             key={item.id}
-            onClick={() => setSelectedCategory(item.id)}
-            className="flex flex-col items-center text-center group"
+            onClick={() => {
+              setSelectedCategory(item.id);
+              document.getElementById('products-section')?.scrollIntoView({ behavior: 'smooth' });
+            }}
+             className="flex flex-col items-center text-center group"
           >
             <div
               className={`w-full aspect-square rounded-2xl p-2 flex items-center justify-center transition ${
