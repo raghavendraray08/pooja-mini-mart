@@ -47,10 +47,10 @@ const CATEGORIES_SECTIONS = [
   {
     title: 'Beverages & Snacks',
     items: [
-      { id: 'Beverages', label: 'Tea, Coffee & Milk Drinks' , image: '/' },
-      { id: 'Snacks', label: 'Snacks & Namkeen' , image: '/' },
-      { id: 'Chocolates', label: 'Chocolates & Sweets' , image: '/' },
-      { id: 'Juices', label: 'Juices & Soft Drinks' , image: '/' },
+      { id: 'Beverages', label: 'Tea, Coffee & Milk Drinks' , image: '/images/tea-coffee-milk-drinks.webp' },
+      { id: 'Snacks', label: 'Snacks & Namkeen' , image: '/images/snacks-&-namkeen.webp' },
+      { id: 'Chocolates', label: 'Chocolates & Sweets' , image: '/images/chocolates-sweets-candy-BG7J8A.jpg' },
+      { id: 'Juices', label: 'Juices & Soft Drinks' , image: '/images/soft drinks & juice.webp' },
     ]
   },
 ];
