@@ -361,7 +361,7 @@ export default function Home() {
             <span>Store is currently closed. You can browse items, and order once we reopen!</span>
           </div>
         )}
-
+        {selectedCategory === 'all' && (<>
         {/* Promo Banner */}
         <div className="bg-gradient-to-r from-emerald-700 to-teal-600 text-white rounded-2xl p-5 shadow-sm">
           <span className="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-full">
@@ -409,13 +409,27 @@ export default function Home() {
     </div>
   ))}
 </div>
+</>)}
         {/* Products Grid */}
-        <div>
+        <div id="products-section">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="font-bold text-slate-800 text-sm">Popular Grocery Items</h3>
-            <span className="text-xs text-slate-500 font-medium">{filteredProducts.length} items</span>
-          </div>
-
+  <div className="flex items-center gap-2">
+    {selectedCategory !== 'all' && (
+      <button
+        onClick={() => setSelectedCategory('all')}
+        className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200"
+      >
+        ← Back
+      </button>
+    )}
+    <h3 className="font-bold text-slate-800 text-sm">
+      {selectedCategory === 'all' ? 'Popular Grocery Items' : selectedCategory}
+    </h3>
+  </div>
+  <span className="text-xs text-slate-500 font-medium">
+    {filteredProducts.length} items
+  </span>
+</div>
           {filteredProducts.length === 0 ? (
             <div className="bg-white rounded-2xl p-10 text-center border border-slate-200">
               <p className="text-sm font-semibold text-slate-600">No products found</p>
