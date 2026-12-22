@@ -335,7 +335,9 @@ useEffect(() => {
                 <Zap className="w-5 h-5 fill-emerald-600 text-emerald-600" />
                 POOJA MINI MART
               </h1>
-              <p className="text-[11px] text-slate-500 font-medium">Instant Delivery • 15 Mins</p>
+              <p className="text-[11px] font-medium text-emerald-700 truncate max-w-[200px]">
+                {userLocation}
+              </p>
             </div>
             <span
               className={`text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1.5 border ${
