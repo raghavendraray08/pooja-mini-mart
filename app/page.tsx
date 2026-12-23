@@ -223,7 +223,17 @@ useEffect(() => {
       return [...prev, { ...product, quantity: 1 }];
     });
   };
-
+  const updateQuantity = (productId: string | number, delta: number) => {
+  setCart((prevCart) =>
+    prevCart
+      .map((item) =>
+        item.id === productId
+          ? { ...item, quantity: item.quantity + delta }
+          : item
+      )
+      .filter((item) => item.quantity > 0)
+  );
+};
   const removeFromCart = (productId: string) => {
     setCart((prev) => {
       const existing = prev.find((item) => item.id === productId);
@@ -813,14 +823,61 @@ useEffect(() => {
             </div>
 
             <div className="bg-slate-50 rounded-2xl p-3 mb-4 space-y-1.5">
-              {cart.map((item) => (
-                <div key={item.id} className="flex justify-between text-xs text-slate-700">
-                  <span>
-                    {item.name} ({item.unit}) × <strong>{item.quantity}</strong>
-                  </span>
-                  <span className="font-bold">₹{item.price * item.quantity}</span>
-                </div>
-              ))}
+              <div className="space-y-3 max-h-56 overflow-y-auto pr-1 mb-4">
+  {cart.map((item) => (
+    <div
+      key={item.id}
+      className="flex items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-2"
+    >
+      {/* Product Image */}
+      <div className="w-12 h-12 shrink-0 rounded-lg bg-white border border-slate-200 p-1 flex items-center justify-center overflow-hidden">
+        <img
+          src={item.image_url}
+          alt={item.name}
+          className="w-full h-full object-contain"
+        />
+      </div>
+
+      {/* Product Name & Unit */}
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-bold text-slate-900 truncate">
+          {item.name}
+        </p>
+        <p className="text-[11px] text-slate-500">
+          {item.unit} • ₹{item.price}
+        </p>
+      </div>
+
+      {/* Quantity - / + Controls */}
+      <div className="flex items-center gap-2 bg-emerald-600 text-white rounded-lg px-2 py-1 shrink-0">
+        <button
+          type="button"
+          onClick={() => updateQuantity(item.id, -1)}
+          className="w-5 h-5 flex items-center justify-center font-bold text-sm hover:bg-emerald-700 rounded transition"
+          aria-label="Decrease quantity"
+        >
+          -
+        </button>
+        <span className="text-xs font-bold min-w-[14px] text-center">
+          {item.quantity}
+        </span>
+        <button
+          type="button"
+          onClick={() => updateQuantity(item.id, 1)}
+          className="w-5 h-5 flex items-center justify-center font-bold text-sm hover:bg-emerald-700 rounded transition"
+          aria-label="Increase quantity"
+        >
+          +
+        </button>
+      </div>
+
+      {/* Item Total Price */}
+      <div className="text-xs font-bold text-slate-900 shrink-0 min-w-[44px] text-right">
+        ₹{item.price * item.quantity}
+      </div>
+    </div>
+  ))}
+</div>
               <div className="border-t border-slate-200 pt-2 mt-2 flex justify-between text-sm font-extrabold text-emerald-700">
                 <span>Total Amount</span>
                 <span>₹{totalAmount}</span>
