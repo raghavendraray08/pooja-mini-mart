@@ -123,10 +123,35 @@ useEffect(() => {
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [specialNote, setSpecialNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Cart state
   const [cart, setCart] = useState<CartItem[]>([]);
+
+useEffect(() => {
+  const prefillUserDetails = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    if (user.user_metadata?.full_name) {
+      setCustomerName(user.user_metadata.full_name);
+    }
+    if (user.user_metadata?.phone) {
+      setCustomerPhone(user.user_metadata.phone);
+    }
+    const { data: lastOrder } = await supabase
+      .from('orders')
+      .select('delivery_address')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (lastOrder?.delivery_address) {
+      setDeliveryAddress(lastOrder.delivery_address);
+    }
+  };
+  prefillUserDetails();
+}, []);
 
   useEffect(() => {
     setTimeout(() => {
@@ -313,6 +338,7 @@ if (!user) {
           total_amount: totalAmount,
           status: 'pending',
           user_id: user.id,
+          special_note: specialNote,
         },
       ])
       .select()
@@ -938,7 +964,18 @@ if (!user) {
                   className="w-full mt-1 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
-
+              <div>
+  <label className="text-xs font-semibold text-slate-600">
+    Special Note (Optional)
+  </label>
+  <input
+    type="text"
+    placeholder="Special Note (e.g. fresh paneer, call before delivery)"
+    value={specialNote}
+    onChange={(e) => setSpecialNote(e.target.value)}
+    className="w-full mt-1 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-600"
+  />
+</div>
               <button
                 type="submit"
                 disabled={isSubmitting}
