@@ -312,6 +312,7 @@ if (!user) {
           items: orderItems,
           total_amount: totalAmount,
           status: 'pending',
+          user_id: user.id,
         },
       ])
       .select()
