@@ -4,6 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import BottomNav from '@/components/BottomNav';
 import {
   Search,
   Plus,
@@ -939,6 +940,7 @@ useEffect(() => {
           </div>
         </div>
       )}
+      <BottomNav />
     </div>
   );
 }
