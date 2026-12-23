@@ -3,6 +3,7 @@
 /*eslint-disable @next/next/no-img-element */
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import {useRouter} from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import BottomNav from '@/components/BottomNav';
 import {
@@ -58,6 +59,7 @@ const CATEGORIES_SECTIONS = [
 export default function Home() {
   const [products, setProducts] = useState<Product[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const router = useRouter();
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [sortBy, setSortBy] = useState<'default' | 'low-to-high' | 'high-to-low'>('default');
   const [userLocation, setUserLocation] = useState<string>('Pooja Mini Mart');
@@ -273,6 +275,14 @@ useEffect(() => {
   // Place Order Handler
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    const { data: { user } } = await supabase.auth.getUser();
+
+if (!user) {
+  alert('Please login or create an account to place your order.');
+  setIsCheckoutOpen(false);
+  router.push('/login');
+  return;
+}
     if (!isStoreOpen) {
       alert('Sorry! Store is currently closed.');
       return;

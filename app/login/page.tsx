@@ -1,15 +1,11 @@
 'use client';
 
+import { supabase } from '@/lib/supabase';
+
 import { useState, useEffect } from 'react';
-import { createClient } from '@supabase/supabase-js';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import BottomNav from '@/components/BottomNav';
 import { LogOut, User } from 'lucide-react';
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
 
 export default function LoginPage() {
   const [user, setUser] = useState<SupabaseUser | null>(null);
