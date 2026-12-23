@@ -1,23 +1,23 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { supabase } from '@/lib/supabase';
-import type { User as SupabaseUser } from '@supabase/supabase-js';
-import BottomNav from '@/components/BottomNav';
-import { LogOut, User } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect } from "react";
+import { supabase } from "@/lib/supabase";
+import type { User as SupabaseUser } from "@supabase/supabase-js";
+import BottomNav from "@/components/BottomNav";
+import { LogOut, User } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
   const router = useRouter();
   const [user, setUser] = useState<SupabaseUser | null>(null);
   const [isSignUp, setIsSignUp] = useState(false);
 
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -30,7 +30,7 @@ export default function LoginPage() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setMessage('');
+    setMessage("");
     setIsError(false);
 
     const { data, error } = await supabase.auth.signInWithPassword({
@@ -43,9 +43,9 @@ export default function LoginPage() {
       setMessage(error.message);
     } else {
       setUser(data.user);
-      setMessage('Logged in successfully! Redirecting...');
+      setMessage("Logged in successfully! Redirecting...");
       setTimeout(() => {
-        router.push('/');
+        router.push("/");
       }, 1000);
     }
     setLoading(false);
@@ -54,12 +54,12 @@ export default function LoginPage() {
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setMessage('');
+    setMessage("");
     setIsError(false);
 
     if (password.length < 6) {
       setIsError(true);
-      setMessage('Password must be at least 6 characters.');
+      setMessage("Password must be at least 6 characters.");
       setLoading(false);
       return;
     }
@@ -79,9 +79,9 @@ export default function LoginPage() {
       setIsError(true);
       setMessage(error.message);
     } else if (data.user) {
-      setMessage('Account created successfully! Please login now.');
+      setMessage("Account created successfully! Please login now.");
       setIsSignUp(false);
-      setPassword('');
+      setPassword("");
     }
     setLoading(false);
   };
@@ -89,7 +89,7 @@ export default function LoginPage() {
   const handleLogout = async () => {
     await supabase.auth.signOut();
     setUser(null);
-    setMessage('Logged out successfully.');
+    setMessage("Logged out successfully.");
     setIsError(false);
   };
 
@@ -101,10 +101,10 @@ export default function LoginPage() {
         </h1>
         <p className="text-xs text-slate-500 mb-5">
           {user
-            ? 'Manage your account and view your orders'
+            ? "Manage your account and view your orders"
             : isSignUp
-            ? 'Create a new account to place orders easily'
-            : 'Sign in to place orders and reorder quickly'}
+              ? "Create a new account to place orders easily"
+              : "Sign in to place orders and reorder quickly"}
         </p>
 
         {user ? (
@@ -113,7 +113,7 @@ export default function LoginPage() {
               <User className="w-6 h-6 text-emerald-700 shrink-0" />
               <div className="min-w-0">
                 <p className="text-xs text-emerald-700 font-semibold">
-                  {user.user_metadata?.full_name || 'Customer'}
+                  {user.user_metadata?.full_name || "Customer"}
                 </p>
                 <p className="text-sm font-bold text-slate-900 truncate">
                   {user.email}
@@ -141,13 +141,13 @@ export default function LoginPage() {
                 type="button"
                 onClick={() => {
                   setIsSignUp(false);
-                  setMessage('');
+                  setMessage("");
                   setIsError(false);
                 }}
                 className={`flex-1 text-xs font-bold py-2 rounded-lg transition ${
                   !isSignUp
-                    ? 'bg-white text-emerald-700 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-800'
+                    ? "bg-white text-emerald-700 shadow-sm"
+                    : "text-slate-500 hover:text-slate-800"
                 }`}
               >
                 Login
@@ -156,13 +156,13 @@ export default function LoginPage() {
                 type="button"
                 onClick={() => {
                   setIsSignUp(true);
-                  setMessage('');
+                  setMessage("");
                   setIsError(false);
                 }}
                 className={`flex-1 text-xs font-bold py-2 rounded-lg transition ${
                   isSignUp
-                    ? 'bg-white text-emerald-700 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-800'
+                    ? "bg-white text-emerald-700 shadow-sm"
+                    : "text-slate-500 hover:text-slate-800"
                 }`}
               >
                 Create New Account
@@ -209,7 +209,7 @@ export default function LoginPage() {
                   disabled={loading}
                   className="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold py-2.5 rounded-xl transition"
                 >
-                  {loading ? 'Creating account...' : 'Create Account'}
+                  {loading ? "Creating account..." : "Create Account"}
                 </button>
               </form>
             ) : (
@@ -236,7 +236,7 @@ export default function LoginPage() {
                   disabled={loading}
                   className="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold py-2.5 rounded-xl transition"
                 >
-                  {loading ? 'Logging in...' : 'Login'}
+                  {loading ? "Logging in..." : "Login"}
                 </button>
               </form>
             )}
@@ -246,7 +246,7 @@ export default function LoginPage() {
         {message && (
           <p
             className={`text-xs text-center font-medium mt-4 ${
-              isError ? 'text-red-600' : 'text-emerald-700'
+              isError ? "text-red-600" : "text-emerald-700"
             }`}
           >
             {message}

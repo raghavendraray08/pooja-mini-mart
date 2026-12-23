@@ -1,12 +1,12 @@
-'use client';
+"use client";
 
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
-import { useCart } from '@/components/CartContext';
-import BottomNav from '@/components/BottomNav';
-import Link from 'next/link';
-import { Plus } from 'lucide-react';
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
+import { useCart } from "@/components/CartContext";
+import BottomNav from "@/components/BottomNav";
+import Link from "next/link";
+import { Plus } from "lucide-react";
 
 interface PastItem {
   id: string | number;
@@ -28,9 +28,9 @@ export default function OrderAgainPage() {
   useEffect(() => {
     const fetchPastItems = async () => {
       const { data } = await supabase
-        .from('orders')
-        .select('items')
-        .order('created_at', { ascending: false });
+        .from("orders")
+        .select("items")
+        .order("created_at", { ascending: false });
 
       const uniqueMap = new Map<string, PastItem>();
       ((data as OrderRow[]) || []).forEach((order) => {
@@ -54,7 +54,9 @@ export default function OrderAgainPage() {
   return (
     <div className="min-h-screen bg-slate-50 pb-24 p-4">
       <div className="max-w-md mx-auto">
-        <h1 className="text-lg font-extrabold text-slate-900 mb-1">Order Again</h1>
+        <h1 className="text-lg font-extrabold text-slate-900 mb-1">
+          Order Again
+        </h1>
         <p className="text-xs text-slate-500 mb-4">
           Quickly reorder your previously bought items
         </p>
@@ -64,7 +66,8 @@ export default function OrderAgainPage() {
         ) : items.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center">
             <p className="text-sm text-slate-600 mb-3">
-              Your previously ordered products will appear here once you place an order.
+              Your previously ordered products will appear here once you place
+              an order.
             </p>
             <Link
               href="/"
@@ -92,9 +95,11 @@ export default function OrderAgainPage() {
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-slate-900 truncate">{item.name}</p>
+                  <p className="text-xs font-bold text-slate-900 truncate">
+                    {item.name}
+                  </p>
                   <p className="text-[11px] text-slate-500">
-                    {item.unit || ''} • ₹{item.price}
+                    {item.unit || ""} • ₹{item.price}
                   </p>
                 </div>
                 <button
@@ -104,8 +109,8 @@ export default function OrderAgainPage() {
                       id: item.id,
                       name: item.name,
                       price: item.price,
-                      unit: item.unit || '1 pc',
-                      image_url: item.image_url || '',
+                      unit: item.unit || "1 pc",
+                      image_url: item.image_url || "",
                     })
                   }
                   className="flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shrink-0 transition"

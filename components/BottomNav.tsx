@@ -1,20 +1,20 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Home, RotateCcw, Package, ShoppingCart, User } from 'lucide-react';
-import { useCart } from './CartContext';
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Home, RotateCcw, Package, ShoppingCart, User } from "lucide-react";
+import { useCart } from "./CartContext";
 
 export default function BottomNav() {
   const pathname = usePathname();
   const { totalItems } = useCart();
 
   const navItems = [
-    { href: '/', label: 'Home', icon: Home },
-    { href: '/order-again', label: 'Order Again', icon: RotateCcw },
-    { href: '/orders', label: 'Orders', icon: Package },
-    { href: '/cart', label: 'Cart', icon: ShoppingCart, badge: totalItems },
-    { href: '/login', label: 'Account', icon: User },
+    { href: "/", label: "Home", icon: Home },
+    { href: "/order-again", label: "Order Again", icon: RotateCcw },
+    { href: "/orders", label: "Orders", icon: Package },
+    { href: "/cart", label: "Cart", icon: ShoppingCart, badge: totalItems },
+    { href: "/login", label: "Account", icon: User },
   ];
 
   return (
@@ -27,7 +27,9 @@ export default function BottomNav() {
             key={item.href}
             href={item.href}
             className={`relative flex flex-col items-center gap-0.5 text-[10px] font-medium px-2 py-1 rounded-lg transition ${
-              isActive ? 'text-emerald-700' : 'text-slate-500 hover:text-slate-800'
+              isActive
+                ? "text-emerald-700"
+                : "text-slate-500 hover:text-slate-800"
             }`}
           >
             <Icon className="w-5 h-5" />

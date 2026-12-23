@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
 /* eslint-disable @next/next/no-img-element */
-import BottomNav from '@/components/BottomNav';
-import { useCart } from '@/components/CartContext';
-import Link from 'next/link';
-import { Truck } from 'lucide-react';
+import BottomNav from "@/components/BottomNav";
+import { useCart } from "@/components/CartContext";
+import Link from "next/link";
+import { Truck } from "lucide-react";
 
 const FREE_DELIVERY_THRESHOLD = 199;
 
@@ -12,12 +12,17 @@ export default function CartPage() {
   const { cart, updateQuantity, totalAmount, clearCart } = useCart();
 
   const remainingForFree = Math.max(0, FREE_DELIVERY_THRESHOLD - totalAmount);
-  const progressPercent = Math.min(100, Math.round((totalAmount / FREE_DELIVERY_THRESHOLD) * 100));
+  const progressPercent = Math.min(
+    100,
+    Math.round((totalAmount / FREE_DELIVERY_THRESHOLD) * 100),
+  );
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24 p-4">
       <div className="max-w-md mx-auto">
-        <h1 className="text-lg font-extrabold text-slate-900 mb-3">Your Cart</h1>
+        <h1 className="text-lg font-extrabold text-slate-900 mb-3">
+          Your Cart
+        </h1>
 
         {cart.length > 0 && (
           <div className="bg-white border border-emerald-200 rounded-2xl p-3.5 mb-3 shadow-sm">
@@ -25,7 +30,7 @@ export default function CartPage() {
               <Truck className="w-4 h-4 text-emerald-600 shrink-0" />
               <p className="text-xs font-bold text-slate-800">
                 {remainingForFree === 0
-                  ? 'You unlocked FREE Delivery!'
+                  ? "You unlocked FREE Delivery!"
                   : `Add ₹${remainingForFree} more for FREE Delivery`}
               </p>
             </div>
@@ -40,7 +45,9 @@ export default function CartPage() {
 
         {cart.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center">
-            <p className="text-sm text-slate-600 mb-3">Your cart is currently empty.</p>
+            <p className="text-sm text-slate-600 mb-3">
+              Your cart is currently empty.
+            </p>
             <Link
               href="/"
               className="inline-block bg-emerald-600 text-white text-xs font-bold px-4 py-2 rounded-xl"
@@ -67,7 +74,9 @@ export default function CartPage() {
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-slate-900 truncate">{item.name}</p>
+                  <p className="text-xs font-bold text-slate-900 truncate">
+                    {item.name}
+                  </p>
                   <p className="text-[11px] text-slate-500">
                     {item.unit} • ₹{item.price}
                   </p>
@@ -101,11 +110,13 @@ export default function CartPage() {
               <div className="flex items-center justify-between text-xs text-slate-600">
                 <span>Delivery Fee</span>
                 <span className="font-bold text-emerald-700">
-                  {remainingForFree === 0 ? 'FREE' : '₹20'}
+                  {remainingForFree === 0 ? "FREE" : "₹20"}
                 </span>
               </div>
               <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                <span className="text-sm font-bold text-slate-700">Total Amount</span>
+                <span className="text-sm font-bold text-slate-700">
+                  Total Amount
+                </span>
                 <span className="text-base font-extrabold text-emerald-700">
                   ₹{remainingForFree === 0 ? totalAmount : totalAmount + 20}
                 </span>
