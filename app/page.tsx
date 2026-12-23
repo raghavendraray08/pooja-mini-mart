@@ -782,7 +782,7 @@ useEffect(() => {
 )}
       {/* Sticky Bottom Cart Bar */}
       {totalItems > 0 && (
-        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-30">
+        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] w-[92%] max-w-md">
           <button
             onClick={() => setIsCheckoutOpen(true)}
             className="bg-[#0c831f] hover:bg-[#096b19] text-white rounded-full px-5 py-2.5 shadow-xl flex items-center gap-3 transition"
@@ -800,7 +800,7 @@ useEffect(() => {
 
       {/* Checkout Modal */}
       {isCheckoutOpen && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div className="fixed inset-0 bg-black/50 z-70 items-center justify-center p-4">
           <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
               <h3 className="font-extrabold text-base text-slate-800">Complete Your Order</h3>
