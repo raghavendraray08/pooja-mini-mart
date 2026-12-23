@@ -44,6 +44,8 @@ interface Order {
   total_amount: number;
   status: string;
   created_at: string;
+  payment_method?: string;
+  special_note?: string;
 }
 
 export default function AdminPage() {
@@ -291,6 +293,24 @@ export default function AdminPage() {
                         <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
                           <Phone className="w-3.5 h-3.5 text-slate-400" /> {order.customer_phone}
                         </p>
+                        <div className="flex flex-wrap items-center gap-2 mt-2">
+  <span
+    className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+      order.payment_method === 'UPI'
+        ? 'bg-purple-50 text-purple-700 border border-purple-200'
+        : order.payment_method === 'CARD'
+        ? 'bg-blue-50 text-blue-700 border border-blue-200'
+        : 'bg-amber-50 text-amber-800 border border-amber-200'
+    }`}
+  >
+    {order.payment_method || 'COD'}
+  </span>
+  {order.special_note && (
+    <span className="text-[11px] text-slate-700 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full">
+      Note: {order.special_note}
+    </span>
+  )}
+</div>
                       </div>
                       <div className="flex items-center gap-2">
                         <span
