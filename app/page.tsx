@@ -124,6 +124,8 @@ useEffect(() => {
   const [customerPhone, setCustomerPhone] = useState('');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [specialNote, setSpecialNote] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('COD');
+
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Cart state
@@ -280,7 +282,11 @@ useEffect(() => {
 
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
   const totalAmount = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-
+  const FREE_DELIVERY_THRESHOLD = 199;
+  const DELIVERY_FEE = totalAmount > 0 && totalAmount < FREE_DELIVERY_THRESHOLD ? 20 : 0;
+  const HANDLING_FEE = totalAmount > 0 ? 5 : 0;
+  const grandTotal = totalAmount + DELIVERY_FEE + HANDLING_FEE;
+ 
   // Filtered products
   const filteredProducts = products.filter((product) => {
     const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase());
@@ -335,10 +341,11 @@ if (!user) {
           customer_phone: customerPhone,
           delivery_address: deliveryAddress,
           items: orderItems,
-          total_amount: totalAmount,
+          total_amount: grandTotal,
           status: 'pending',
           user_id: user.id,
           special_note: specialNote,
+          payment_method: paymentMethod,
         },
       ])
       .select()
@@ -916,10 +923,31 @@ if (!user) {
     </div>
   ))}
 </div>
-              <div className="border-t border-slate-200 pt-2 mt-2 flex justify-between text-sm font-extrabold text-emerald-700">
-                <span>Total Amount</span>
-                <span>₹{totalAmount}</span>
-              </div>
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 mt-2 space-y-1.5">
+  <div className="flex items-center justify-between text-xs text-slate-600">
+    <span>Item Total</span>
+    <span>₹{totalAmount}</span>
+  </div>
+  <div className="flex items-center justify-between text-xs text-slate-600">
+    <span>Delivery Charge</span>
+    <span className={DELIVERY_FEE === 0 ? 'font-bold text-emerald-700' : ''}>
+      {DELIVERY_FEE === 0 ? 'FREE' : `₹${DELIVERY_FEE}`}
+    </span>
+  </div>
+  <div className="flex items-center justify-between text-xs text-slate-600">
+    <span>Handling Fee</span>
+    <span>₹{HANDLING_FEE}</span>
+  </div>
+  {DELIVERY_FEE > 0 && (
+    <p className="text-[11px] font-medium text-emerald-700 pt-1">
+      Add ₹{FREE_DELIVERY_THRESHOLD - totalAmount} more for FREE Delivery
+    </p>
+  )}
+  <div className="flex items-center justify-between pt-2 border-t border-slate-200">
+    <span className="text-sm font-extrabold text-slate-900">Grand Total</span>
+    <span className="text-base font-extrabold text-emerald-700">₹{grandTotal}</span>
+  </div>
+</div>
             </div>
 
             <form onSubmit={handlePlaceOrder} className="space-y-3">
@@ -976,13 +1004,44 @@ if (!user) {
     className="w-full mt-1 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-600"
   />
 </div>
+<div>
+  <label className="text-xs font-semibold text-slate-600">
+    Payment Method
+  </label>
+  <div className="grid grid-cols-1 gap-2 mt-1.5">
+    {[
+      { id: 'COD', label: 'Cash on Delivery (COD)' },
+      { id: 'UPI', label: 'UPI (GPay / PhonePe / Paytm)' },
+      { id: 'CARD', label: 'Credit / Debit Card' },
+    ].map((method) => (
+      <label
+        key={method.id}
+        className={`flex items-center gap-2.5 border rounded-xl px-3 py-2 text-xs font-semibold cursor-pointer transition ${
+          paymentMethod === method.id
+            ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
+            : 'border-slate-200 bg-white text-slate-700'
+        }`}
+      >
+        <input
+          type="radio"
+          name="paymentMethod"
+          value={method.id}
+          checked={paymentMethod === method.id}
+          onChange={(e) => setPaymentMethod(e.target.value)}
+          className="accent-emerald-600"
+        />
+        <span>{method.label}</span>
+      </label>
+    ))}
+  </div>
+</div>
               <button
                 type="submit"
                 disabled={isSubmitting}
                 className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 shadow-sm transition"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                {isSubmitting ? 'Placing Order...' : `Place Order (₹${totalAmount})`}
+                {isSubmitting ? 'Placing Order...' : `Place Order (₹${grandTotal})`}
               </button>
             </form>
           </div>
