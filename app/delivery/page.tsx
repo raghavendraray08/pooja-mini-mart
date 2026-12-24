@@ -27,19 +27,37 @@ export default function DeliveryDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | number | null>(null);
 
-  const fetchDeliveryOrders = async () => {
-    const { data } = await supabase
-      .from("delivery_orders")
-      .select("*")
-      .order("created_at", { ascending: false });
-    setOrders((data as DeliveryOrder[]) || []);
-    setLoading(false);
-  };
-
   useEffect(() => {
+    const fetchDeliveryOrders = async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        window.location.href = "/login";
+        return;
+      }
+
+      const { data: partner } = await supabase
+        .from("delivery_partners")
+        .select("status")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (!partner || partner.status !== "approved") {
+        window.location.href = "/delivery/register";
+        return;
+      }
+
+      const { data } = await supabase
+        .from("delivery_orders")
+        .select("*")
+        .order("created_at", { ascending: false });
+      setOrders((data as DeliveryOrder[]) || []);
+      setLoading(false);
+    };
+
     fetchDeliveryOrders();
   }, []);
-
   const markAsDelivered = async (orderId: string | number) => {
     setUpdatingId(orderId);
     const { error } = await supabase
