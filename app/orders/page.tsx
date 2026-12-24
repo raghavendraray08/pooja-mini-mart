@@ -30,6 +30,10 @@ interface Order {
   special_note?: string;
   items?: OrderItem[];
   created_at?: string;
+  delivery_partner_name?: string | null;
+  estimated_minutes?: number | null;
+  delivery_lat?: number | null;
+  delivery_lng?: number | null;
 }
 
 const STATUS_STEPS = ["pending", "packed", "out for delivery", "delivered"];
@@ -56,6 +60,26 @@ export default function OrdersPage() {
       setLoading(false);
     };
     fetchOrders();
+    const channel = supabase
+      .channel("orders-live-tracking")
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "orders" },
+        (payload) => {
+          setOrders((prev) =>
+            prev.map((order) =>
+              order.id === payload.new.id
+                ? { ...order, ...payload.new }
+                : order,
+            ),
+          );
+        },
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   const buildWhatsAppLink = (order: Order) => {
@@ -169,6 +193,41 @@ export default function OrdersPage() {
                       <MessageCircle className="w-3.5 h-3.5" />
                       WhatsApp
                     </a>
+                    {order.delivery_partner_name && (
+                      <div className="mt-3 bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs font-bold text-emerald-900">
+                            Delivery Partner: {order.delivery_partner_name}
+                          </p>
+                          {order.estimated_minutes && (
+                            <span className="text-[11px] font-bold bg-emerald-600 text-white px-2 py-0.5 rounded-full">
+                              ETA: ~{order.estimated_minutes} mins
+                            </span>
+                          )}
+                        </div>
+
+                        {order.delivery_lat && order.delivery_lng ? (
+                          <div className="flex items-center justify-between pt-1">
+                            <span className="text-[11px] text-emerald-700 font-medium">
+                              Live location updating...
+                            </span>
+                            <a
+                              href={`https://www.google.com/maps?q=${order.delivery_lat},${order.delivery_lng}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[11px] font-bold text-blue-700 underline"
+                            >
+                              View Live on Map
+                            </a>
+                          </div>
+                        ) : (
+                          <p className="text-[11px] text-emerald-700">
+                            Partner accepted your order. Waiting for GPS
+                            signal...
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               );

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { MapPin, Package, CheckCircle2, User, IndianRupee } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 interface DeliveryItem {
   id?: string | number;
@@ -20,12 +21,21 @@ interface DeliveryOrder {
   payment_method?: string;
   special_note?: string;
   status?: string;
+  delivery_partner_id?: string | null;
+  delivery_partner_name?: string | null;
+  estimated_minutes?: number | null;
 }
 
 export default function DeliveryDashboardPage() {
+  const router = useRouter();
   const [orders, setOrders] = useState<DeliveryOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | number | null>(null);
+  const [partnerName, setPartnerName] = useState<string>("Delivery Partner");
+  const [partnerUserId, setPartnerUserId] = useState<string | null>(null);
+  const [trackingOrderId, setTrackingOrderId] = useState<
+    string | number | null
+  >(null);
 
   useEffect(() => {
     const fetchDeliveryOrders = async () => {
@@ -33,20 +43,23 @@ export default function DeliveryDashboardPage() {
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) {
-        window.location.href = "/login";
+        router.push("/login");
         return;
       }
 
       const { data: partner } = await supabase
         .from("delivery_partners")
-        .select("status")
+        .select("status, full_name, user_id")
         .eq("user_id", user.id)
         .maybeSingle();
 
       if (!partner || partner.status !== "approved") {
-        window.location.href = "/delivery/register";
+        router.push("/delivery/register");
         return;
       }
+
+      setPartnerName(partner.full_name || "Delivery Partner");
+      setPartnerUserId(partner.user_id);
 
       const { data } = await supabase
         .from("delivery_orders")
@@ -57,7 +70,58 @@ export default function DeliveryDashboardPage() {
     };
 
     fetchDeliveryOrders();
-  }, []);
+  }, [router]);
+
+  const acceptAndTrackOrder = async (orderId: string | number) => {
+    if (!partnerUserId) return;
+    setUpdatingId(orderId);
+
+    const { error } = await supabase
+      .from("orders")
+      .update({
+        status: "out_for_delivery",
+        delivery_partner_id: partnerUserId,
+        delivery_partner_name: partnerName,
+        estimated_minutes: 20,
+        delivery_updated_at: new Date().toISOString(),
+      })
+      .eq("id", orderId);
+
+    if (!error) {
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId
+            ? {
+                ...o,
+                status: "out_for_delivery",
+                delivery_partner_id: partnerUserId,
+                delivery_partner_name: partnerName,
+                estimated_minutes: 20,
+              }
+            : o,
+        ),
+      );
+      setTrackingOrderId(orderId);
+
+      if (typeof window !== "undefined" && navigator.geolocation) {
+        navigator.geolocation.watchPosition(
+          async (position) => {
+            await supabase
+              .from("orders")
+              .update({
+                delivery_lat: position.coords.latitude,
+                delivery_lng: position.coords.longitude,
+                delivery_updated_at: new Date().toISOString(),
+              })
+              .eq("id", orderId);
+          },
+          () => {},
+          { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 },
+        );
+      }
+    }
+    setUpdatingId(null);
+  };
   const markAsDelivered = async (orderId: string | number) => {
     setUpdatingId(orderId);
     const { error } = await supabase
@@ -160,15 +224,35 @@ export default function DeliveryDashboardPage() {
                   <div className="flex items-center gap-1 text-sm font-extrabold text-slate-900">
                     <IndianRupee className="w-3.5 h-3.5" />
                     <span>{order.total_amount || 0}</span>
+                    {trackingOrderId === order.id && (
+                      <span className="text-[11px] font-bold text-emerald-700">
+                        Live GPS Sharing On
+                      </span>
+                    )}
                   </div>
-                  <button
-                    type="button"
-                    disabled={updatingId === order.id}
-                    onClick={() => markAsDelivered(order.id)}
-                    className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold px-4 py-2 rounded-xl transition"
-                  >
-                    {updatingId === order.id ? "Updating..." : "Mark Delivered"}
-                  </button>
+                  {!order.delivery_partner_id ? (
+                    <button
+                      type="button"
+                      disabled={updatingId === order.id}
+                      onClick={() => acceptAndTrackOrder(order.id)}
+                      className="bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-bold px-4 py-2 rounded-xl transition"
+                    >
+                      {updatingId === order.id
+                        ? "Accepting..."
+                        : "Accept Order"}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={updatingId === order.id}
+                      onClick={() => markAsDelivered(order.id)}
+                      className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold px-4 py-2 rounded-xl transition"
+                    >
+                      {updatingId === order.id
+                        ? "Updating..."
+                        : "Mark Delivered"}
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
