@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
+import PartnerApprovals from "./PartnerApprovals";
 import {
   PlusCircle,
   Package,
@@ -15,7 +16,6 @@ import {
   Power,
 } from "lucide-react";
 import Link from "next/link";
-
 interface Product {
   id: string;
   name: string;
@@ -147,6 +147,7 @@ export default function AdminPage() {
       .subscribe();
 
     return () => {
+      <PartnerApprovals />;
       window.clearTimeout(initialFetchTimer);
       supabase.removeChannel(ordersChannel);
     };
