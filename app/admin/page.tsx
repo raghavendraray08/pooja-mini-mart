@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import PartnerApprovals from "./PartnerApprovals";
@@ -49,6 +50,32 @@ interface Order {
 }
 
 export default function AdminPage() {
+  const ADMIN_EMAIL = "raghavendraray5104@gmail.com";
+  const router = useRouter();
+  const [isAuthorized, setIsAuthorized] = useState(false);
+
+  useEffect(() => {
+    const checkAdmin = async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        router.push("/login");
+        return;
+      }
+
+      if (user.email !== ADMIN_EMAIL) {
+        router.push("/");
+        return;
+      }
+
+      setIsAuthorized(true);
+    };
+
+    checkAdmin();
+  }, [router]);
+
   const [activeTab, setActiveTab] = useState<"orders" | "products">("orders");
 
   // Store Open/Close state
@@ -147,9 +174,8 @@ export default function AdminPage() {
       .subscribe();
 
     return () => {
-      <PartnerApprovals />;
       window.clearTimeout(initialFetchTimer);
-      supabase.removeChannel(ordersChannel);
+      void supabase.removeChannel(ordersChannel);
     };
   }, []);
 
@@ -206,7 +232,14 @@ export default function AdminPage() {
       .eq("id", orderId);
     fetchOrders();
   };
-
+  if (!isAuthorized) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-sm font-semibold text-slate-600">
+        Checking access...
+      </div>
+    );
+  }
+  <PartnerApprovals />;
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-20">
       {/* Admin Header */}
