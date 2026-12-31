@@ -15,8 +15,10 @@ import {
   Clock,
   RefreshCw,
   Power,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
+
 interface Product {
   id: string;
   name: string;
@@ -54,29 +56,9 @@ export default function AdminPage() {
   const router = useRouter();
   const [isAuthorized, setIsAuthorized] = useState(false);
 
-  useEffect(() => {
-    const checkAdmin = async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) {
-        router.push("/login");
-        return;
-      }
-
-      if (user.email !== ADMIN_EMAIL) {
-        router.push("/");
-        return;
-      }
-
-      setIsAuthorized(true);
-    };
-
-    checkAdmin();
-  }, [router]);
-
-  const [activeTab, setActiveTab] = useState<"orders" | "products">("orders");
+  const [activeTab, setActiveTab] = useState<
+    "orders" | "products" | "partners"
+  >("orders");
 
   // Store Open/Close state
   const [isStoreOpen, setIsStoreOpen] = useState<boolean>(true);
@@ -101,6 +83,28 @@ export default function AdminPage() {
   // Orders states
   const [orders, setOrders] = useState<Order[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
+
+  useEffect(() => {
+    const checkAdmin = async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        router.push("/login");
+        return;
+      }
+
+      if (user.email !== ADMIN_EMAIL) {
+        router.push("/");
+        return;
+      }
+
+      setIsAuthorized(true);
+    };
+
+    checkAdmin();
+  }, [router]);
 
   const fetchStoreStatus = async () => {
     const { data } = await supabase
@@ -232,6 +236,7 @@ export default function AdminPage() {
       .eq("id", orderId);
     fetchOrders();
   };
+
   if (!isAuthorized) {
     return (
       <div className="min-h-screen flex items-center justify-center text-sm font-semibold text-slate-600">
@@ -239,7 +244,7 @@ export default function AdminPage() {
       </div>
     );
   }
-  <PartnerApprovals />;
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-20">
       {/* Admin Header */}
@@ -291,7 +296,7 @@ export default function AdminPage() {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="max-w-3xl mx-auto flex gap-2 mt-4">
+        <div className="max-w-3xl mx-auto flex flex-wrap gap-2 mt-4">
           <button
             onClick={() => setActiveTab("orders")}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
@@ -313,6 +318,17 @@ export default function AdminPage() {
           >
             <Package className="w-4 h-4" />
             Products Inventory ({products.length})
+          </button>
+          <button
+            onClick={() => setActiveTab("partners")}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+              activeTab === "partners"
+                ? "bg-emerald-600 text-white shadow"
+                : "bg-slate-800 text-slate-400 hover:text-white"
+            }`}
+          >
+            <Users className="w-4 h-4" />
+            Delivery Partners
           </button>
         </div>
       </header>
@@ -678,6 +694,9 @@ export default function AdminPage() {
             </div>
           </div>
         )}
+
+        {/* ===================== DELIVERY PARTNERS TAB ===================== */}
+        {activeTab === "partners" && <PartnerApprovals />}
       </main>
     </div>
   );
